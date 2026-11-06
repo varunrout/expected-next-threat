@@ -107,7 +107,7 @@ def _parse_tracking(path: Path, pid_slot: dict):
     frames, ks, xs, ys, ds = [], [], [], [], []
     bf, bx, by, bd = [], [], [], []
     nf = 0
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         for line in fh:
             r = json.loads(line)
             f = r["frame"]; nf = max(nf, f + 1)
@@ -127,8 +127,8 @@ def load_match(match_id: int, quiet: bool = False) -> Match:
     """Load one match, downloading and caching it on first use. Parsed arrays are cached as .npz."""
     match_id = int(match_id)
     folder = fetch_match(match_id, quiet=quiet)
-    meta = json.loads((folder / f"{match_id}_match.json").read_text())
-    events = pd.read_csv(folder / f"{match_id}_dynamic_events.csv", low_memory=False)
+    meta = json.loads((folder / f"{match_id}_match.json").read_text(encoding="utf-8"))
+    events = pd.read_csv(folder / f"{match_id}_dynamic_events.csv", low_memory=False, encoding="utf-8")
     events["match_id"] = match_id
     pl = pd.DataFrame([dict(player_id=p["id"], team_id=p["team_id"], short_name=p.get("short_name"),
                             is_gk=(p.get("player_role") or {}).get("acronym") == "GK",

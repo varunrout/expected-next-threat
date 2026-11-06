@@ -132,12 +132,12 @@ class NextThreatEngine:
         if self.danger is not None:
             save_booster(self.danger.booster, folder / "danger.txt")
             meta["danger_calibration"] = self.danger.calibration_dict()
-        (folder / "meta.json").write_text(json.dumps(meta, indent=1))
+        (folder / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
     @classmethod
     def load(cls, folder: Path) -> "NextThreatEngine":
         folder = Path(folder)
-        meta = json.loads((folder / "meta.json").read_text())
+        meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
         carry = CarryModel({t: (load_booster(folder / f"carry_{t}_mean.txt"), load_booster(folder / f"carry_{t}_spread.txt"))
                             for t in CarryModel.targets})
         return cls(np.asarray(meta["xt"]), XG(**meta["xg"]),
