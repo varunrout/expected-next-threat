@@ -6,7 +6,7 @@ Fits the engine fold by fold (five folds of four matches; each match is scored o
 never saw it, and the xT and xG value maps that score a fold are fitted without that fold), then reports:
   1. calibration: receiver, action (with P(shot) recalibration), carry, danger layer
   2. danger in the next 5 s beyond naive tracking (AUC, match-bootstrap 95% CIs)
-  3. head to head with SkillCorner's live-usable outputs (possession EPV / xShot / xLoss, causal option menu)
+  3. head to head with SkillCorner's outputs that exist at the time (possession EPV / xShot / xLoss, passing options that already peaked)
 Writes validation.json and evidence.png. Takes about 30 minutes on two cores. All results are
 associations measured on matches the models did not see.
 """
@@ -210,7 +210,7 @@ def evidence_figure(rep, path):
     d = rep["danger"]
     rows = [("over ball position\n+ team-mate xT", d["engine_over_naive_tracking"]),
             ("v SkillCorner\npossession EPV, xShot, xLoss", d["skillcorner"]["possession_values"]["head_to_head_engine_minus_skillcorner"]),
-            ("v SkillCorner\npassing options (live)", d["skillcorner"]["causal_option_menu"]["head_to_head_engine_minus_skillcorner"]),
+            ("v SkillCorner\npassing options (already peaked)", d["skillcorner"]["causal_option_menu"]["head_to_head_engine_minus_skillcorner"]),
             ("v both SkillCorner sets", d["skillcorner"]["both"]["head_to_head_engine_minus_skillcorner"])]
     yv = np.arange(len(rows))[::-1]
     for yi, (lab, r) in zip(yv, rows):

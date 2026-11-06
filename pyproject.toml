@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "expected-next-threat"
 version = "0.1.0"
-description = "A live, calibrated next-action engine for SkillCorner tracking data: where the ball and the danger go next."
+description = "A causal, calibrated next-action engine for SkillCorner tracking data: where the ball and the danger go next. Live-ready given a live tracking and possession feed (docs/LIVE.md)."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE.md"]
