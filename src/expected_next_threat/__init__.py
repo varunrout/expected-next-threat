@@ -3,4 +3,4 @@ from .data import MATCH_IDS, load_match
 from .engine import NextThreatEngine
 
 __all__ = ["NextThreatEngine", "load_match", "MATCH_IDS"]
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0"
