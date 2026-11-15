@@ -24,9 +24,12 @@ FOLDS = ((1959846, 2016236, 1986691, 2006229), (1899585, 2006363, 1874553, 20152
          (1953632, 2011166, 2007721, 2010085), (1925299, 1927964, 1996435, 1886347))
 
 
-def receiver_rows(M: Match, pp: pd.DataFrame, max_lag: int = 40, step: int = 2) -> pd.DataFrame:
+def receiver_rows(M: Match, pp: pd.DataFrame, max_lag: int = 40, step: int = 2, passer=None) -> pd.DataFrame:
     """Every 0.2 s carrier frame of each open-play targeted pass, from reception to 0.2 s before release
-    (at most 4 s). Each pass is weighted once."""
+    (at most 4 s). Each pass is weighted once.
+
+    passer: optional callable (frames, slots, teams, signs) -> (slots, teams, signs) that replaces the annotated
+    passer, used to score the receiver model with an inferred carrier. Labels always come from the events."""
     L, W = M.pitch_length, M.pitch_width
     g = pp[(pp.match_id == M.match_id) & (pp.end_type == "pass") & pp.player_targeted_id.notna()
            & pp.game_interruption_before.isna() & (pp.team_in_possession_phase_type != "set_play")]
@@ -42,8 +45,12 @@ def receiver_rows(M: Match, pp: pd.DataFrame, max_lag: int = 40, step: int = 2) 
     fr = np.concatenate(fr).astype(int); ev = np.concatenate(ev).astype(int); lg = np.concatenate(lg)
     ps_ = g.player_id.map(M.slot).values[ev]
     sg = np.where(g.attacking_side.values == "left_to_right", 1.0, -1.0)[ev]
-    Cf = candidate_features(M, fr, ps_, g.team_id.values[ev], sg, L, W)
+    tm_ = g.team_id.values[ev]
+    if passer is not None:
+        ps_, tm_, sg = passer(fr, ps_, tm_, sg)
+    Cf = candidate_features(M, fr, ps_, tm_, sg, L, W)
     rr = Cf.row.values; e = ev[rr]
+    Cf["frame"] = fr[rr]
     tgt = g.player_targeted_id.map(M.slot).values
     Cf["y"] = (Cf.slot.values == tgt[e]).astype(int)
     Cf["pass_uid"] = M.match_id * 100000 + g.event_id.values[e].astype(np.int64)
@@ -108,12 +115,13 @@ def fit_engine(match_ids=MATCH_IDS, folds=FOLDS, quiet=True, log=print, fold_val
 
     Returns a namespace: engine (fitted on all matches), oof (out-of-match scored carrier frames),
     A (action rows), R (receiver rows with out-of-match p_oof), ms, pp, carriers, folds,
-    xt_by_match (the xT grid that scored each match)."""
+    xt_by_match (the xT grid that scored each match), fold_engines (the engine that scored each fold,
+    with its own value maps, shot calibrator and danger model)."""
     ms, pp, xt, xg = prepare(match_ids, quiet)
     folds = [tuple(m for m in fm if m in ms) for fm in folds]
     R = finish_receiver_rows(pd.concat([receiver_rows(ms[m], pp) for m in match_ids], ignore_index=True))
     carriers = {m: carrier_frames(ms[m], pp, drop_untracked=False) for m in match_ids}  # as in the analysis
-    rec_folds, A_parts, maps = {}, [], {}
+    rec_folds, A_parts, maps, fold_engines = {}, [], {}, []
     for k, fm in enumerate(folds):
         maps[k] = fit_value_maps(ms, pp, exclude=fm) if fold_value_maps else (xt, xg)
         xt_k, xg_k = maps[k]
@@ -139,6 +147,7 @@ def fit_engine(match_ids=MATCH_IDS, folds=FOLDS, quiet=True, log=print, fold_val
         act_k = ActionModel().fit(tr)
         car_k = CarryModel().fit(tr[(tr.act == "keep") & tr.dx.notna() & tr.dy_out.notna()])
         ek = NextThreatEngine(*maps[k], rec_folds[k], act_k, car_k)
+        fold_engines.append(ek)
         te = A[A.match_id.isin(fm)]
         PA = act_k.predict(te)
         sub = te[["match_id", "frame", "tp", "act", "tte", "ent", "xg_here"]].copy()
@@ -154,23 +163,28 @@ def fit_engine(match_ids=MATCH_IDS, folds=FOLDS, quiet=True, log=print, fold_val
         log(f"oof fold {k}: action T = {act_k.temperature:.3f}")
     oof = pd.concat(oof, ignore_index=True)
     xt_by_match = {m: maps[k][0] for k, fm in enumerate(folds) for m in fm}
-    engine, oof = fit_stage2(engine, oof, A, ms, pp, carriers, folds, log, xt_by_match)
+    stage2 = {}
+    engine, oof = fit_stage2(engine, oof, A, ms, pp, carriers, folds, log, xt_by_match, fold_models=stage2)
+    for k, ek in enumerate(fold_engines):   # fold k scores with a shot map and danger model fitted without fold k
+        ek.shot_calibrator, ek.danger = stage2["shot"][k], stage2["danger"][k]
     return SimpleNamespace(engine=engine, oof=oof, A=A, R=R, ms=ms, pp=pp, carriers=carriers, folds=folds,
-                           xt_by_match=xt_by_match)
+                           xt_by_match=xt_by_match, fold_engines=fold_engines)
 
 
-def fit_stage2(engine, oof, A, ms, pp, carriers, folds=FOLDS, log=print, xt_by_match=None):
+def fit_stage2(engine, oof, A, ms, pp, carriers, folds=FOLDS, log=print, xt_by_match=None, fold_models=None):
     """Shot calibration and the danger layer, both fitted on out-of-match engine scores.
 
-    xt_by_match maps each match to the xT grid that scored it (default: the engine's own grid)."""
+    xt_by_match maps each match to the xT grid that scored it (default: the engine's own grid).
+    If fold_models is a dict it receives the per-fold shot calibrators and danger models ("shot", "danger")."""
     oof = oof.sort_values(["match_id", "frame"]).reset_index(drop=True)
     y_shot = (oof.act == "shot").values.astype(int)
     P = oof[["p_keep", "p_pass", "p_shot", "p_other"]].values
-    Pc = np.zeros_like(P)
+    Pc = np.zeros_like(P); shot_k = []
     fold_of = oof.match_id.map({m: k for k, fm in enumerate(folds) for m in fm}).values
     for k in range(len(folds)):
         te = fold_of == k
-        Pc[te] = ShotCalibrator().fit(P[~te, 2], y_shot[~te])(P[te])
+        sc_k = ShotCalibrator().fit(P[~te, 2], y_shot[~te]); shot_k.append(sc_k)
+        Pc[te] = sc_k(P[te])
     engine.shot_calibrator = ShotCalibrator().fit(P[:, 2], y_shot)
     oof["p_keep_c"], oof["p_pass_c"], oof["p_shot_c"], oof["p_other_c"] = Pc.T
     oof["ent_full_raw"] = oof.ent_full
@@ -190,9 +204,11 @@ def fit_stage2(engine, oof, A, ms, pp, carriers, folds=FOLDS, log=print, xt_by_m
     pd_ = np.full(len(D), np.nan); pd0 = np.full(len(D), np.nan)
     fold_d = D.match_id.map({m: k for k, fm in enumerate(folds) for m in fm}).values
     no_trend = [c for c in DANGER_FEATURES if c not in TREND_FEATURES]
+    dm_k = []
     for k in range(len(folds)):
         te = fold_d == k
-        pd_[te] = DangerModel().fit(D[~te]).predict_raw(D[te])
+        dm = DangerModel().fit(D[~te]); dm_k.append(dm)
+        pd_[te] = dm.predict_raw(D[te])
         m0 = DangerModel(); m0.features = no_trend
         pd0[te] = m0.fit(D[~te]).predict_raw(D[te])
     # isotonic calibration, cross-fitted: fold k is mapped by a calibrator fitted on the other folds
@@ -200,10 +216,12 @@ def fit_stage2(engine, oof, A, ms, pp, carriers, folds=FOLDS, log=print, xt_by_m
     pdc = np.zeros(len(D)); pd0c = np.zeros(len(D))
     for k in range(len(folds)):
         te = fold_d == k
-        pdc[te] = DangerModel().calibrate(pd_[~te], y[~te]).predict_calibrated(pd_[te])
+        pdc[te] = dm_k[k].calibrate(pd_[~te], y[~te]).predict_calibrated(pd_[te])
         pd0c[te] = DangerModel().calibrate(pd0[~te], y[~te]).predict_calibrated(pd0[te])
     D["p_danger5_raw"] = pd_; D["p_danger5"] = pdc; D["p_danger5_no_trend"] = pd0c
     engine.danger = DangerModel().fit(D).calibrate(pd_, y)
+    if fold_models is not None:
+        fold_models["shot"], fold_models["danger"] = shot_k, dm_k
     log(f"danger layer: {len(D)} frames, base rate {D.danger5.mean():.3f}")
     oof = oof.merge(D[["match_id", "frame", "p_danger5", "p_danger5_raw", "p_danger5_no_trend"]], on=["match_id", "frame"], how="left")
     return engine, oof

@@ -3,7 +3,7 @@ import pytest
 
 from expected_next_threat.engine import PRETRAINED, NextThreatEngine
 from expected_next_threat.features import candidate_features, carrier_features
-from expected_next_threat.values import NX, NY, XG, _cell, xt_at
+from expected_next_threat.values import NX, NY, XG, _cell
 
 from conftest import carriers, make_match
 

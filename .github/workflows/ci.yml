@@ -13,7 +13,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install ".[dev]"
-      - run: pytest -q -m "not network"
+      - run: ruff check .
+      - name: pretrained model files are byte for byte what was trained (catches CRLF corruption)
+        run: pytest -q tests/test_pretrained_integrity.py
+      - run: pytest -q -m "not network and not slow" --cov=expected_next_threat --cov-report=term
   smoke:
     runs-on: ubuntu-latest
     steps:

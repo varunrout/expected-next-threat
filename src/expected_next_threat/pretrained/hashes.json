@@ -1,0 +1,10 @@
+{
+ "action.txt": "ff44784f9488068870f2c0512fd942e6bc85ed5db80af45d7d6daa7146dfcb55",
+ "carry_dx_mean.txt": "ae0a6c851a8a9d798d5fa2ec4f1cb8483572e82cd758221fb87679771128558b",
+ "carry_dx_spread.txt": "d6d0c2c526afedfb7b6298fac448834e0240f9ab7231d7f389e3bfddae54ab46",
+ "carry_dy_out_mean.txt": "f4a4d3f71ba22924100d6a0342a05a4922e831c417f372eece69ef5d1152573d",
+ "carry_dy_out_spread.txt": "b5bac0f1e69f3f4bd3bcc44fa9406b5d124fc6d8e6146bc174cf90605bbfb3ae",
+ "danger.txt": "e56d43f37e8b3a257f625a986f2cfc6a5ba72e4c15d05edd1534c9cf28444ffe",
+ "meta.json": "5fa70934394306eece2175fa1b1c67e04f115aa24c29293791f112be56c15781",
+ "receiver.txt": "8711cc5f5e2730cdf14d8280bf02fdde81103c0bb8010aa600701646a3b975e5"
+}

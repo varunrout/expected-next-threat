@@ -41,9 +41,8 @@ def _row(live: pd.DataFrame, frame: int) -> pd.Series:
 
 def draw_frame(ax, engine, match, row: pd.Series, show_text=True, vmax=None):
     """Players, ball, receiver probabilities (circle area, colour = xT at the reception point) and the carry."""
-    import matplotlib.pyplot as plt
     from matplotlib.patches import Ellipse
-    f, s, cs = int(row.frame), float(row.sign), int(row.carrier_slot)
+    f, s = int(row.frame), float(row.sign)
     L, W = match.pitch_length, match.pitch_width
     X, Y = match.X[f] * s, match.Y[f] * s
     att = match.team == row.team_id
@@ -137,7 +136,7 @@ def plot_moment(engine, match, live: pd.DataFrame, possession: int, frame: int |
             "circle area: P(next receiver)   colour: xT where he would receive   arrow and cloud: expected 1 s carry",
             fontsize=8.5, color="#6b7280", va="top")
     a1 = fig.add_subplot(gs[1]); a2 = fig.add_subplot(gs[2], sharex=a1)
-    p = draw_timeline(a1, a2, poss, cursor=float(row.t - poss.t.iloc[0]))
+    draw_timeline(a1, a2, poss, cursor=float(row.t - poss.t.iloc[0]))
     plt.setp(a1.get_xticklabels(), visible=False)
     if title:
         fig.suptitle(title, x=0.125, ha="left", fontsize=12, y=0.93)

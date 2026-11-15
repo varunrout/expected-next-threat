@@ -1,6 +1,6 @@
 """Out-of-match evidence for every claim in the README.
 
-    python -m expected_next_threat.validate [output_folder]
+    python -m expected_next_threat.validate [output_folder [fit_cache.pkl]]
 
 Fits the engine fold by fold (five folds of four matches; each match is scored only by models that
 never saw it, and the xT and xG value maps that score a fold are fitted without that fold), then reports:
@@ -13,6 +13,7 @@ associations measured on matches the models did not see.
 from __future__ import annotations
 
 import json
+import pickle
 import sys
 from pathlib import Path
 
@@ -224,9 +225,45 @@ def evidence_figure(rep, path):
     plt.tight_layout(); fig.savefig(path, dpi=160); plt.close(fig)
 
 
-def main(out_dir="validation"):
-    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+R_COLS = ["match_id", "frame", "frame_uid", "pass_uid", "y", "w", "p_oof"]
+
+
+def get_fit(cache=None):
+    """The out-of-fold fit (about 30 minutes). With `cache`, load it if the file exists, else fit and save it there.
+
+    The cache is gzipped and leaves out what rebuilds in a minute (matches, possessions, carrier frames) and the
+    receiver feature columns that no report reads. A failed save (full disk) is reported and does not lose the fit."""
+    import gzip
+    from types import SimpleNamespace
+
+    from .data import MATCH_IDS, load_match
+    from .possessions import carrier_frames, stitch_possessions
+
+    def attach(f):
+        f.ms = {m: load_match(m) for m in MATCH_IDS}
+        f.pp, _ = stitch_possessions(pd.concat([m.events for m in f.ms.values()], ignore_index=True))
+        f.carriers = {m: carrier_frames(f.ms[m], f.pp, drop_untracked=False) for m in MATCH_IDS}
+        return f
+
+    if cache and Path(cache).exists():
+        with gzip.open(cache, "rb") as fh:
+            return attach(pickle.load(fh))
     fit = fit_engine(log=lambda s: print(s, flush=True), fold_value_maps=True)
+    if cache:
+        try:
+            Path(cache).parent.mkdir(parents=True, exist_ok=True)
+            slim = SimpleNamespace(**{k: v for k, v in vars(fit).items() if k not in ("ms", "pp", "carriers")})
+            slim.R = fit.R[R_COLS].copy()
+            with gzip.open(cache, "wb", compresslevel=3) as fh:
+                pickle.dump(slim, fh, protocol=4)
+        except OSError as e:
+            print(f"WARNING: could not save the fit cache ({e}); continuing without it", flush=True)
+    return fit
+
+
+def main(out_dir="validation", cache=None):
+    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    fit = get_fit(cache)
     rep = dict(note="All numbers are out of match: each match is scored by models that never saw it. Associations only.",
                folds=[list(map(int, f)) for f in fit.folds])
     rep["receiver"] = receiver_section(fit.R); print("receiver done", flush=True)
