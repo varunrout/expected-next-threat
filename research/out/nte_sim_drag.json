@@ -1,0 +1,103 @@
+{
+ "n_target_runs": 3308,
+ "n_with_defender_within_5m": 1385,
+ "n_follows": 457,
+ "n_follows_loose": 688,
+ "n_follows_strict": 313,
+ "n_follows_all_detected": 349,
+ "by_type": {
+  "coming_short": {
+   "runs": 1273,
+   "cand": 657,
+   "follows": 224,
+   "loose": 333,
+   "strict": 155
+  },
+  "dropping_off": {
+   "runs": 1097,
+   "cand": 235,
+   "follows": 42,
+   "loose": 87,
+   "strict": 23
+  },
+  "pulling_half_space": {
+   "runs": 294,
+   "cand": 196,
+   "follows": 72,
+   "loose": 106,
+   "strict": 51
+  },
+  "pulling_wide": {
+   "runs": 644,
+   "cand": 297,
+   "follows": 119,
+   "loose": 162,
+   "strict": 84
+  }
+ },
+ "follows_by_attacking_team": {
+  "Auckland FC": 98,
+  "Melbourne V FC": 51,
+  "CC Mariners": 48,
+  "Melbourne City": 45,
+  "Western United": 44,
+  "Brisbane FC": 33,
+  "Wellington P FC": 29,
+  "Adelaide United": 22,
+  "Perth Glory": 21,
+  "Newcastle": 19,
+  "Macarthur FC": 18,
+  "Western Sydney": 16,
+  "Sydney FC": 13
+ },
+ "follows_by_defending_team": {
+  "Auckland FC": 90,
+  "CC Mariners": 59,
+  "Western United": 36,
+  "Wellington P FC": 34,
+  "Melbourne V FC": 33,
+  "Brisbane FC": 32,
+  "Melbourne City": 31,
+  "Western Sydney": 27,
+  "Macarthur FC": 27,
+  "Adelaide United": 26,
+  "Sydney FC": 26,
+  "Newcastle": 18,
+  "Perth Glory": 18
+ },
+ "runs_by_attacking_team": {
+  "Auckland FC": 607,
+  "Melbourne City": 385,
+  "CC Mariners": 318,
+  "Western United": 314,
+  "Melbourne V FC": 288,
+  "Brisbane FC": 259,
+  "Adelaide United": 227,
+  "Wellington P FC": 216,
+  "Perth Glory": 161,
+  "Sydney FC": 155,
+  "Western Sydney": 148,
+  "Macarthur FC": 127,
+  "Newcastle": 103
+ },
+ "follows_per_match": {
+  "count": 20.0,
+  "mean": 22.8,
+  "std": 7.8,
+  "min": 8.0,
+  "25%": 18.5,
+  "50%": 23.5,
+  "75%": 26.5,
+  "max": 37.0
+ },
+ "follow_rate_given_candidate": 0.33,
+ "follows_by_third": {
+  "middle_third": 305,
+  "attacking_third": 119,
+  "defensive_third": 33
+ },
+ "follow_targeted_share": 0.383,
+ "median_follow_proj": 12.4,
+ "median_run_len": 13.6,
+ "median_run_dur": 2.8
+}

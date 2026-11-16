@@ -1,0 +1,354 @@
+{
+ "n_frames": 153318,
+ "coverage": {
+  "share_with_sc_epv": 0.9785,
+  "share_with_active_option": 0.9072,
+  "mean_active_options": 1.775
+ },
+ "corr_ent_full_v_sc_epv": 0.598,
+ "corr_ent_v_sc_opt_max": 0.489,
+ "results": {
+  "any5": {
+   "n_frames": 153318,
+   "N+SC v N": {
+    "base": 0.8871,
+    "plus": 0.9098,
+    "gain": 0.0227,
+    "ci95": [
+     0.0172,
+     0.0279
+    ]
+   },
+   "N+ENT_full v N": {
+    "base": 0.8871,
+    "plus": 0.9027,
+    "gain": 0.0157,
+    "ci95": [
+     0.013,
+     0.0186
+    ]
+   },
+   "head_to_head: N+ENT_full v N+SC": {
+    "base": 0.9098,
+    "plus": 0.9027,
+    "gain": -0.007,
+    "ci95": [
+     -0.0119,
+     -0.0019
+    ]
+   },
+   "N+SC+ENT_full v N+SC": {
+    "base": 0.9098,
+    "plus": 0.915,
+    "gain": 0.0053,
+    "ci95": [
+     0.0034,
+     0.0073
+    ]
+   },
+   "N+SC+ENT_full v N+ENT_full": {
+    "base": 0.9027,
+    "plus": 0.915,
+    "gain": 0.0123,
+    "ci95": [
+     0.0081,
+     0.0159
+    ]
+   },
+   "N+SC+ENT_pass v N+SC": {
+    "base": 0.9098,
+    "plus": 0.9119,
+    "gain": 0.0021,
+    "ci95": [
+     0.0013,
+     0.0029
+    ]
+   }
+  },
+  "box5_carry_entry": {
+   "n_frames": 148549,
+   "N+SC v N": {
+    "base": 0.9225,
+    "plus": 0.9353,
+    "gain": 0.0128,
+    "ci95": [
+     0.0049,
+     0.02
+    ]
+   },
+   "N+ENT_full v N": {
+    "base": 0.9225,
+    "plus": 0.932,
+    "gain": 0.0095,
+    "ci95": [
+     0.0067,
+     0.0119
+    ]
+   },
+   "head_to_head: N+ENT_full v N+SC": {
+    "base": 0.9353,
+    "plus": 0.932,
+    "gain": -0.0033,
+    "ci95": [
+     -0.0109,
+     0.0044
+    ]
+   },
+   "N+SC+ENT_full v N+SC": {
+    "base": 0.9353,
+    "plus": 0.9404,
+    "gain": 0.0051,
+    "ci95": [
+     0.0033,
+     0.0076
+    ]
+   },
+   "N+SC+ENT_full v N+ENT_full": {
+    "base": 0.932,
+    "plus": 0.9404,
+    "gain": 0.0084,
+    "ci95": [
+     0.0027,
+     0.0139
+    ]
+   },
+   "N+SC+ENT_pass v N+SC": {
+    "base": 0.9353,
+    "plus": 0.936,
+    "gain": 0.0007,
+    "ci95": [
+     -0.0003,
+     0.0019
+    ]
+   }
+  },
+  "box5_pass_entry": {
+   "n_frames": 148610,
+   "N+SC v N": {
+    "base": 0.8992,
+    "plus": 0.9162,
+    "gain": 0.017,
+    "ci95": [
+     0.0092,
+     0.0242
+    ]
+   },
+   "N+ENT_full v N": {
+    "base": 0.8992,
+    "plus": 0.9086,
+    "gain": 0.0095,
+    "ci95": [
+     0.0057,
+     0.0128
+    ]
+   },
+   "head_to_head: N+ENT_full v N+SC": {
+    "base": 0.9162,
+    "plus": 0.9086,
+    "gain": -0.0075,
+    "ci95": [
+     -0.0143,
+     -0.0004
+    ]
+   },
+   "N+SC+ENT_full v N+SC": {
+    "base": 0.9162,
+    "plus": 0.9196,
+    "gain": 0.0034,
+    "ci95": [
+     0.0004,
+     0.006
+    ]
+   },
+   "N+SC+ENT_full v N+ENT_full": {
+    "base": 0.9086,
+    "plus": 0.9196,
+    "gain": 0.0109,
+    "ci95": [
+     0.0043,
+     0.018
+    ]
+   },
+   "N+SC+ENT_pass v N+SC": {
+    "base": 0.9162,
+    "plus": 0.9161,
+    "gain": -0.0,
+    "ci95": [
+     -0.0021,
+     0.002
+    ]
+   }
+  },
+  "shot5": {
+   "n_frames": 153318,
+   "N+SC v N": {
+    "base": 0.9225,
+    "plus": 0.9352,
+    "gain": 0.0127,
+    "ci95": [
+     0.0057,
+     0.0199
+    ]
+   },
+   "N+ENT_full v N": {
+    "base": 0.9225,
+    "plus": 0.9316,
+    "gain": 0.0091,
+    "ci95": [
+     0.0065,
+     0.0112
+    ]
+   },
+   "head_to_head: N+ENT_full v N+SC": {
+    "base": 0.9352,
+    "plus": 0.9316,
+    "gain": -0.0037,
+    "ci95": [
+     -0.0103,
+     0.0031
+    ]
+   },
+   "N+SC+ENT_full v N+SC": {
+    "base": 0.9352,
+    "plus": 0.9377,
+    "gain": 0.0024,
+    "ci95": [
+     0.0011,
+     0.0042
+    ]
+   },
+   "N+SC+ENT_full v N+ENT_full": {
+    "base": 0.9316,
+    "plus": 0.9377,
+    "gain": 0.0061,
+    "ci95": [
+     0.0005,
+     0.0131
+    ]
+   },
+   "N+SC+ENT_pass v N+SC": {
+    "base": 0.9352,
+    "plus": 0.9349,
+    "gain": -0.0004,
+    "ci95": [
+     -0.0014,
+     0.0008
+    ]
+   }
+  },
+  "bigxt5": {
+   "n_frames": 153318,
+   "N+SC v N": {
+    "base": 0.8598,
+    "plus": 0.8874,
+    "gain": 0.0277,
+    "ci95": [
+     0.0201,
+     0.0342
+    ]
+   },
+   "N+ENT_full v N": {
+    "base": 0.8598,
+    "plus": 0.8791,
+    "gain": 0.0194,
+    "ci95": [
+     0.0149,
+     0.024
+    ]
+   },
+   "head_to_head: N+ENT_full v N+SC": {
+    "base": 0.8874,
+    "plus": 0.8791,
+    "gain": -0.0083,
+    "ci95": [
+     -0.0151,
+     -0.0027
+    ]
+   },
+   "N+SC+ENT_full v N+SC": {
+    "base": 0.8874,
+    "plus": 0.8944,
+    "gain": 0.0069,
+    "ci95": [
+     0.0046,
+     0.0089
+    ]
+   },
+   "N+SC+ENT_full v N+ENT_full": {
+    "base": 0.8791,
+    "plus": 0.8944,
+    "gain": 0.0152,
+    "ci95": [
+     0.0097,
+     0.021
+    ]
+   },
+   "N+SC+ENT_pass v N+SC": {
+    "base": 0.8874,
+    "plus": 0.8895,
+    "gain": 0.0021,
+    "ci95": [
+     0.0008,
+     0.0034
+    ]
+   }
+  },
+  "next_pass_xT_R2": {
+   "n_frames": 129928,
+   "N+SC v N": {
+    "base": 0.3278,
+    "plus": 0.396,
+    "gain": 0.0682,
+    "ci95": [
+     0.0335,
+     0.0968
+    ]
+   },
+   "N+ENT_full v N": {
+    "base": 0.3278,
+    "plus": 0.348,
+    "gain": 0.0202,
+    "ci95": [
+     -0.0036,
+     0.0429
+    ]
+   },
+   "head_to_head: N+ENT_full v N+SC": {
+    "base": 0.396,
+    "plus": 0.348,
+    "gain": -0.048,
+    "ci95": [
+     -0.0758,
+     -0.0185
+    ]
+   },
+   "N+SC+ENT_full v N+SC": {
+    "base": 0.396,
+    "plus": 0.3979,
+    "gain": 0.0019,
+    "ci95": [
+     -0.0136,
+     0.0138
+    ]
+   },
+   "N+SC+ENT_full v N+ENT_full": {
+    "base": 0.348,
+    "plus": 0.3979,
+    "gain": 0.0499,
+    "ci95": [
+     0.0196,
+     0.0756
+    ]
+   },
+   "N+SC+ENT_pass v N+SC": {
+    "base": 0.396,
+    "plus": 0.3947,
+    "gain": -0.0012,
+    "ci95": [
+     -0.012,
+     0.0106
+    ]
+   }
+  }
+ }
+}

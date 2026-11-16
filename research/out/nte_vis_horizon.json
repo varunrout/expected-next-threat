@@ -1,0 +1,287 @@
+{
+ "n_danger": 399,
+ "n_nondanger": 1364,
+ "n_frames": 89399,
+ "base_frame_rate_y5": 0.076,
+ "FA_5": {
+  "BALL": {
+   "hit": 0.479,
+   "warn": 0.977,
+   "med_hit": 0.9,
+   "ge2": 0.093,
+   "fa_real": 0.056
+  },
+  "N": {
+   "hit": 0.396,
+   "warn": 0.766,
+   "med_hit": 0.9,
+   "ge2": 0.065,
+   "fa_real": 0.045
+  },
+  "E": {
+   "hit": 0.496,
+   "warn": 0.783,
+   "med_hit": 0.9,
+   "ge2": 0.08,
+   "fa_real": 0.049
+  },
+  "ENT": {
+   "hit": 0.388,
+   "warn": 0.75,
+   "med_hit": 0.9,
+   "ge2": 0.09,
+   "fa_real": 0.045
+  },
+  "warn_E_minus_N": [
+   0.017,
+   -0.286,
+   0.185
+  ],
+  "hit_E_minus_N": [
+   0.1,
+   0.011,
+   0.174
+  ],
+  "warn_E_minus_BALL": [
+   -0.194,
+   -0.511,
+   0.085
+  ],
+  "hit_E_minus_BALL": [
+   0.017,
+   -0.067,
+   0.129
+  ],
+  "warn_N_minus_BALL": [
+   -0.211,
+   -0.376,
+   0.039
+  ],
+  "hit_N_minus_BALL": [
+   -0.083,
+   -0.127,
+   0.036
+  ],
+  "warn_ENT_minus_BALL": [
+   -0.227,
+   -0.485,
+   0.17
+  ],
+  "hit_ENT_minus_BALL": [
+   -0.091,
+   -0.147,
+   0.039
+  ]
+ },
+ "FA_10": {
+  "BALL": {
+   "hit": 0.714,
+   "warn": 2.374,
+   "med_hit": 1.4,
+   "ge2": 0.248,
+   "fa_real": 0.111
+  },
+  "N": {
+   "hit": 0.642,
+   "warn": 1.833,
+   "med_hit": 1.3,
+   "ge2": 0.19,
+   "fa_real": 0.099
+  },
+  "E": {
+   "hit": 0.757,
+   "warn": 1.742,
+   "med_hit": 1.3,
+   "ge2": 0.208,
+   "fa_real": 0.1
+  },
+  "ENT": {
+   "hit": 0.764,
+   "warn": 1.981,
+   "med_hit": 1.2,
+   "ge2": 0.246,
+   "fa_real": 0.098
+  },
+  "warn_E_minus_N": [
+   -0.091,
+   -0.453,
+   0.272
+  ],
+  "hit_E_minus_N": [
+   0.115,
+   0.056,
+   0.169
+  ],
+  "warn_E_minus_BALL": [
+   -0.632,
+   -0.98,
+   -0.223
+  ],
+  "hit_E_minus_BALL": [
+   0.043,
+   -0.01,
+   0.094
+  ],
+  "warn_N_minus_BALL": [
+   -0.541,
+   -0.896,
+   -0.244
+  ],
+  "hit_N_minus_BALL": [
+   -0.072,
+   -0.122,
+   -0.009
+  ],
+  "warn_ENT_minus_BALL": [
+   -0.393,
+   -0.883,
+   0.294
+  ],
+  "hit_ENT_minus_BALL": [
+   0.05,
+   -0.051,
+   0.119
+  ]
+ },
+ "FA_20": {
+  "BALL": {
+   "hit": 0.9,
+   "warn": 4.419,
+   "med_hit": 2.5,
+   "ge2": 0.531,
+   "fa_real": 0.213
+  },
+  "N": {
+   "hit": 0.897,
+   "warn": 3.984,
+   "med_hit": 2.1,
+   "ge2": 0.474,
+   "fa_real": 0.2
+  },
+  "E": {
+   "hit": 0.912,
+   "warn": 3.899,
+   "med_hit": 2.5,
+   "ge2": 0.574,
+   "fa_real": 0.199
+  },
+  "ENT": {
+   "hit": 0.915,
+   "warn": 4.101,
+   "med_hit": 2.5,
+   "ge2": 0.581,
+   "fa_real": 0.198
+  },
+  "warn_E_minus_N": [
+   -0.085,
+   -0.349,
+   0.279
+  ],
+  "hit_E_minus_N": [
+   0.015,
+   -0.002,
+   0.038
+  ],
+  "warn_E_minus_BALL": [
+   -0.52,
+   -0.724,
+   0.077
+  ],
+  "hit_E_minus_BALL": [
+   0.012,
+   0.0,
+   0.036
+  ],
+  "warn_N_minus_BALL": [
+   -0.435,
+   -0.728,
+   0.03
+  ],
+  "hit_N_minus_BALL": [
+   -0.003,
+   -0.02,
+   0.018
+  ],
+  "warn_ENT_minus_BALL": [
+   -0.318,
+   -0.678,
+   0.214
+  ],
+  "hit_ENT_minus_BALL": [
+   0.015,
+   -0.01,
+   0.046
+  ]
+ },
+ "by_phase_FA10": {
+  "build_up": {
+   "n": 33,
+   "warn_E": 0.9,
+   "warn_N": 0.75
+  },
+  "chaotic": {
+   "n": 1,
+   "warn_E": 1.2,
+   "warn_N": 1.2
+  },
+  "create": {
+   "n": 148,
+   "warn_E": 1.73,
+   "warn_N": 1.95
+  },
+  "direct": {
+   "n": 4,
+   "warn_E": 2.58,
+   "warn_N": 1.23
+  },
+  "finish": {
+   "n": 85,
+   "warn_E": 1.62,
+   "warn_N": 2.01
+  },
+  "quick_break": {
+   "n": 46,
+   "warn_E": 1.82,
+   "warn_N": 1.4
+  },
+  "set_play": {
+   "n": 13,
+   "warn_E": 3.28,
+   "warn_N": 4.52
+  },
+  "transition": {
+   "n": 69,
+   "warn_E": 1.96,
+   "warn_N": 1.71
+  }
+ },
+ "by_observed_seconds_FA10": {
+  "(3.0, 5.0]": {
+   "n": 75,
+   "warn_E": 1.08,
+   "warn_N": 0.94
+  },
+  "(5.0, 10.0]": {
+   "n": 156,
+   "warn_E": 1.48,
+   "warn_N": 1.31
+  },
+  "(10.0, 20.0]": {
+   "n": 111,
+   "warn_E": 1.9,
+   "warn_N": 1.86
+  },
+  "(20.0, 1000000000.0]": {
+   "n": 50,
+   "warn_E": 3.23,
+   "warn_N": 4.81
+  }
+ },
+ "kill": {
+  "K1": false,
+  "K2": true,
+  "K3": true,
+  "K4": true,
+  "any": true
+ }
+}
