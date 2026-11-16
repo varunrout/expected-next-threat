@@ -56,10 +56,11 @@ def test_decomposition_and_probabilities_on_a_real_match():
 @pytest.mark.slow
 @pytest.mark.network
 def test_training_is_deterministic_on_a_small_subset():
-    """Three matches, one per fold (the smallest set the inner cross-fit allows): two fits give the same scores."""
+    """Four matches, one per fold: two fits give the same scores. Three would leave two training matches, and the
+    inner three-way split of a model fit would then have an empty group."""
     from expected_next_threat.training import fit_engine
-    ids = (1996435, 2006229, 2011166)
-    folds = ((ids[0],), (ids[1],), (ids[2],))
+    ids = (1996435, 2006229, 2011166, 2007448)
+    folds = tuple((i,) for i in ids)
     runs = [fit_engine(match_ids=ids, folds=folds, log=lambda s: None).oof.sort_values(["match_id", "frame"]) for _ in range(2)]
     cols = ["p_keep", "p_pass", "p_shot", "p_other", "ent_full", "p_danger5"]
     np.testing.assert_allclose(runs[0][cols].values.astype(float), runs[1][cols].values.astype(float), atol=1e-9, equal_nan=True)

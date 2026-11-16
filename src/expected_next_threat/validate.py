@@ -33,7 +33,8 @@ SC_VALUES = ["sc_epv", "sc_xshot", "sc_xloss"]
 SC_MENU = ["sc_opt_n", "sc_opt_max_xthreat", "sc_opt_sum_xthreat", "sc_opt_ev", "sc_opt_ndanger"]
 LOCATION = ["cx", "acy", "dgoal", "ang_goal"]
 B = 500
-rng = np.random.default_rng(7)
+SEED = 7
+rng = np.random.default_rng(SEED)
 
 
 def r4(x):
@@ -262,6 +263,8 @@ def get_fit(cache=None):
 
 
 def main(out_dir="validation", cache=None):
+    global rng
+    rng = np.random.default_rng(SEED)      # fixed seed per run: the bootstrap intervals do not depend on call order
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     fit = get_fit(cache)
     rep = dict(note="All numbers are out of match: each match is scored by models that never saw it. Associations only.",
