@@ -33,10 +33,10 @@ was itself produced without hindsight.
 
 ## Which of these have been measured
 
-- **Without extrapolated positions** (every undetected position removed, only the carrier kept): see [ROBUSTNESS.md](ROBUSTNESS.md), row "detected only".
+- **Without extrapolated positions** (every undetected position removed, only the carrier kept): see [ROBUSTNESS.md](ROBUSTNESS.md), row "Detected players only".
 - **Without annotated carrier** (carrier inferred from positions by `src/expected_next_threat/carrier.py`: nearest player within 1.5 m of the ball, switching after 2 consecutive frames, nothing from the future): see [ROBUSTNESS.md](ROBUSTNESS.md), section "Inferred carrier".
 - **Noise, dropout and identity swaps**: see [ROBUSTNESS.md](ROBUSTNESS.md).
-- **Latency of the model code**: see the next section.
+- **Latency of the model code**: see [ROBUSTNESS.md](ROBUSTNESS.md), section "Latency of the model code".
 
 Team-possession ids are still taken from the events in all of these runs, because the danger layer's trend
 needs a possession to roll over. A causal possession segmentation (a new possession when the inferred carrier's

@@ -1,0 +1,87 @@
+{
+ "frames": 157412,
+ "shots": 1576,
+ "without": {
+  "shot_ece": 0.00357,
+  "shot_log_loss": 0.027,
+  "tail_ge_05": {
+   "n": 638,
+   "mean_p": 0.657,
+   "observed": 0.511
+  }
+ },
+ "with_recalibration": {
+  "shot_ece": 0.00083,
+  "shot_log_loss": 0.02575,
+  "tail_ge_05": {
+   "n": 422,
+   "mean_p": 0.546,
+   "observed": 0.493
+  }
+ },
+ "danger5_recalibrated_minus_raw": {
+  "base": 0.9288,
+  "plus": 0.9285,
+  "gain": -0.0003,
+  "ci95": [
+   -0.0008,
+   0.0001
+  ]
+ },
+ "danger5_ent_over_naive": {
+  "without": {
+   "base": 0.9185,
+   "plus": 0.9288,
+   "gain": 0.0103,
+   "ci95": [
+    0.008,
+    0.0127
+   ]
+  },
+  "with_recalibration": {
+   "base": 0.9185,
+   "plus": 0.9285,
+   "gain": 0.01,
+   "ci95": [
+    0.0079,
+    0.0122
+   ]
+  }
+ },
+ "shot5_recalibrated_minus_raw": {
+  "base": 0.9298,
+  "plus": 0.9293,
+  "gain": -0.0005,
+  "ci95": [
+   -0.0011,
+   0.0001
+  ]
+ },
+ "shot5_ent_over_naive": {
+  "without": {
+   "base": 0.9224,
+   "plus": 0.9298,
+   "gain": 0.0074,
+   "ci95": [
+    0.003,
+    0.0112
+   ]
+  },
+  "with_recalibration": {
+   "base": 0.9224,
+   "plus": 0.9293,
+   "gain": 0.0069,
+   "ci95": [
+    0.0032,
+    0.0108
+   ]
+  }
+ },
+ "rules": {
+  "ece_down": true,
+  "tail_closer": true,
+  "log_loss_not_up": true,
+  "validity_ok": false
+ },
+ "verdict": "do not keep"
+}

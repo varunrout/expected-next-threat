@@ -1,0 +1,698 @@
+{
+ "note": "Out of match. Models unchanged; only the scored tracking is degraded. See the module docstring of scripts/robustness.py for the protocol.",
+ "boot": 200,
+ "seeds": 3,
+ "folds": [
+  [
+   1959846,
+   2016236,
+   1986691,
+   2006229
+  ],
+  [
+   1899585,
+   2006363,
+   1874553,
+   2015213
+  ],
+  [
+   2017461,
+   2013725,
+   1996436,
+   2007448
+  ],
+  [
+   1953632,
+   2011166,
+   2007721,
+   2010085
+  ],
+  [
+   1925299,
+   1927964,
+   1996435,
+   1886347
+  ]
+ ],
+ "baseline_matches_validation": {
+  "max_abs_diff_ent_full": 0.0,
+  "max_abs_diff_p_keep": 0.0,
+  "max_abs_diff_p_danger5": 0.0
+ },
+ "baseline": {
+  "receiver_top1": 0.4858,
+  "frames": 157412,
+  "action_log_loss": 0.7478,
+  "danger_auc": 0.9298,
+  "added_auc": 0.01,
+  "added_auc_ci95": [
+   0.0077,
+   0.0124
+  ],
+  "naive_auc": 0.9185,
+  "ent_auc": 0.9285
+ },
+ "natural_detection": [
+  {
+   "bucket": "under 40%",
+   "danger_frames": 14009,
+   "action_frames": 14169,
+   "receiver_frames": 6822,
+   "receiver_top1": 0.4926,
+   "action_log_loss": 0.7399,
+   "danger_auc": 0.9635,
+   "added_auc": 0.0048,
+   "added_auc_ci95": [
+    0.0003,
+    0.0093
+   ]
+  },
+  {
+   "bucket": "40 to 60%",
+   "danger_frames": 46680,
+   "action_frames": 48065,
+   "receiver_frames": 29422,
+   "receiver_top1": 0.4962,
+   "action_log_loss": 0.7217,
+   "danger_auc": 0.9437,
+   "added_auc": 0.0101,
+   "added_auc_ci95": [
+    0.0066,
+    0.0148
+   ]
+  },
+  {
+   "bucket": "60 to 80%",
+   "danger_frames": 60010,
+   "action_frames": 62040,
+   "receiver_frames": 40768,
+   "receiver_top1": 0.4864,
+   "action_log_loss": 0.7659,
+   "danger_auc": 0.9185,
+   "added_auc": 0.01,
+   "added_auc_ci95": [
+    0.0065,
+    0.0143
+   ]
+  },
+  {
+   "bucket": "over 80%",
+   "danger_frames": 32619,
+   "action_frames": 33138,
+   "receiver_frames": 22642,
+   "receiver_top1": 0.4717,
+   "action_log_loss": 0.7554,
+   "danger_auc": 0.8982,
+   "added_auc": 0.0081,
+   "added_auc_ci95": [
+    0.0022,
+    0.0141
+   ]
+  }
+ ],
+ "detected_only": {
+  "receiver_top1": 0.4375,
+  "frames": 157412,
+  "action_log_loss": 0.8098,
+  "danger_auc": 0.9255,
+  "added_auc": 0.0073,
+  "added_auc_ci95": [
+   0.0055,
+   0.0096
+  ],
+  "naive_auc": 0.918,
+  "ent_auc": 0.9253
+ },
+ "noise": [
+  {
+   "sigma": 0.25,
+   "seeds": [
+    {
+     "receiver_top1": 0.4745,
+     "frames": 157412,
+     "action_log_loss": 0.7679,
+     "danger_auc": 0.9275,
+     "added_auc": 0.0077,
+     "added_auc_ci95": [
+      0.0058,
+      0.0097
+     ],
+     "naive_auc": 0.9186,
+     "ent_auc": 0.9263
+    },
+    {
+     "receiver_top1": 0.4751,
+     "frames": 157412,
+     "action_log_loss": 0.7675,
+     "danger_auc": 0.9279,
+     "added_auc": 0.0083,
+     "added_auc_ci95": [
+      0.0063,
+      0.0103
+     ],
+     "naive_auc": 0.9181,
+     "ent_auc": 0.9264
+    },
+    {
+     "receiver_top1": 0.4738,
+     "frames": 157412,
+     "action_log_loss": 0.7678,
+     "danger_auc": 0.9278,
+     "added_auc": 0.0078,
+     "added_auc_ci95": [
+      0.0059,
+      0.0094
+     ],
+     "naive_auc": 0.9188,
+     "ent_auc": 0.9266
+    }
+   ],
+   "mean": {
+    "receiver_top1": 0.4745,
+    "action_log_loss": 0.7677,
+    "danger_auc": 0.9277,
+    "added_auc": 0.0079,
+    "added_auc_ci95": [
+     0.006,
+     0.0098
+    ],
+    "added_auc_by_seed": [
+     0.0077,
+     0.0083,
+     0.0078
+    ]
+   }
+  },
+  {
+   "sigma": 0.5,
+   "seeds": [
+    {
+     "receiver_top1": 0.4502,
+     "frames": 157412,
+     "action_log_loss": 0.8021,
+     "danger_auc": 0.9249,
+     "added_auc": 0.0065,
+     "added_auc_ci95": [
+      0.0046,
+      0.0079
+     ],
+     "naive_auc": 0.919,
+     "ent_auc": 0.9255
+    },
+    {
+     "receiver_top1": 0.4498,
+     "frames": 157412,
+     "action_log_loss": 0.8015,
+     "danger_auc": 0.9247,
+     "added_auc": 0.0063,
+     "added_auc_ci95": [
+      0.0045,
+      0.0081
+     ],
+     "naive_auc": 0.9187,
+     "ent_auc": 0.925
+    },
+    {
+     "receiver_top1": 0.4483,
+     "frames": 157412,
+     "action_log_loss": 0.7999,
+     "danger_auc": 0.9254,
+     "added_auc": 0.0063,
+     "added_auc_ci95": [
+      0.0045,
+      0.0083
+     ],
+     "naive_auc": 0.919,
+     "ent_auc": 0.9253
+    }
+   ],
+   "mean": {
+    "receiver_top1": 0.4494,
+    "action_log_loss": 0.8012,
+    "danger_auc": 0.925,
+    "added_auc": 0.0064,
+    "added_auc_ci95": [
+     0.0045,
+     0.0081
+    ],
+    "added_auc_by_seed": [
+     0.0065,
+     0.0063,
+     0.0063
+    ]
+   }
+  },
+  {
+   "sigma": 1.0,
+   "seeds": [
+    {
+     "receiver_top1": 0.3952,
+     "frames": 157412,
+     "action_log_loss": 0.8732,
+     "danger_auc": 0.9178,
+     "added_auc": 0.0044,
+     "added_auc_ci95": [
+      0.0025,
+      0.0061
+     ],
+     "naive_auc": 0.9172,
+     "ent_auc": 0.9216
+    },
+    {
+     "receiver_top1": 0.394,
+     "frames": 157412,
+     "action_log_loss": 0.8728,
+     "danger_auc": 0.9194,
+     "added_auc": 0.0047,
+     "added_auc_ci95": [
+      0.0037,
+      0.006
+     ],
+     "naive_auc": 0.9183,
+     "ent_auc": 0.923
+    },
+    {
+     "receiver_top1": 0.3947,
+     "frames": 157412,
+     "action_log_loss": 0.8738,
+     "danger_auc": 0.9178,
+     "added_auc": 0.0039,
+     "added_auc_ci95": [
+      0.0028,
+      0.005
+     ],
+     "naive_auc": 0.9185,
+     "ent_auc": 0.9223
+    }
+   ],
+   "mean": {
+    "receiver_top1": 0.3946,
+    "action_log_loss": 0.8733,
+    "danger_auc": 0.9183,
+    "added_auc": 0.0043,
+    "added_auc_ci95": [
+     0.003,
+     0.0057
+    ],
+    "added_auc_by_seed": [
+     0.0044,
+     0.0047,
+     0.0039
+    ]
+   }
+  },
+  {
+   "sigma": 2.0,
+   "seeds": [
+    {
+     "receiver_top1": 0.3223,
+     "frames": 157412,
+     "action_log_loss": 0.9999,
+     "danger_auc": 0.9091,
+     "added_auc": 0.0022,
+     "added_auc_ci95": [
+      0.0015,
+      0.0029
+     ],
+     "naive_auc": 0.9155,
+     "ent_auc": 0.9178
+    },
+    {
+     "receiver_top1": 0.3213,
+     "frames": 157412,
+     "action_log_loss": 0.9997,
+     "danger_auc": 0.9108,
+     "added_auc": 0.0028,
+     "added_auc_ci95": [
+      0.0019,
+      0.0038
+     ],
+     "naive_auc": 0.9161,
+     "ent_auc": 0.9189
+    },
+    {
+     "receiver_top1": 0.3252,
+     "frames": 157412,
+     "action_log_loss": 0.9964,
+     "danger_auc": 0.9081,
+     "added_auc": 0.002,
+     "added_auc_ci95": [
+      0.0007,
+      0.003
+     ],
+     "naive_auc": 0.9147,
+     "ent_auc": 0.9167
+    }
+   ],
+   "mean": {
+    "receiver_top1": 0.3229,
+    "action_log_loss": 0.9987,
+    "danger_auc": 0.9093,
+    "added_auc": 0.0023,
+    "added_auc_ci95": [
+     0.0014,
+     0.0032
+    ],
+    "added_auc_by_seed": [
+     0.0022,
+     0.0028,
+     0.002
+    ]
+   }
+  }
+ ],
+ "dropout": [
+  {
+   "frac": 0.1,
+   "seeds": [
+    {
+     "receiver_top1": 0.4529,
+     "frames": 157412,
+     "action_log_loss": 0.7666,
+     "danger_auc": 0.9286,
+     "added_auc": 0.0095,
+     "added_auc_ci95": [
+      0.0076,
+      0.0116
+     ],
+     "naive_auc": 0.9188,
+     "ent_auc": 0.9283
+    },
+    {
+     "receiver_top1": 0.4526,
+     "frames": 157412,
+     "action_log_loss": 0.7671,
+     "danger_auc": 0.9289,
+     "added_auc": 0.009,
+     "added_auc_ci95": [
+      0.007,
+      0.0109
+     ],
+     "naive_auc": 0.9191,
+     "ent_auc": 0.9282
+    },
+    {
+     "receiver_top1": 0.4549,
+     "frames": 157412,
+     "action_log_loss": 0.7663,
+     "danger_auc": 0.929,
+     "added_auc": 0.0094,
+     "added_auc_ci95": [
+      0.0075,
+      0.011
+     ],
+     "naive_auc": 0.9187,
+     "ent_auc": 0.9281
+    }
+   ],
+   "mean": {
+    "receiver_top1": 0.4535,
+    "action_log_loss": 0.7667,
+    "danger_auc": 0.9288,
+    "added_auc": 0.0093,
+    "added_auc_ci95": [
+     0.0074,
+     0.0112
+    ],
+    "added_auc_by_seed": [
+     0.0095,
+     0.009,
+     0.0094
+    ]
+   }
+  },
+  {
+   "frac": 0.25,
+   "seeds": [
+    {
+     "receiver_top1": 0.4062,
+     "frames": 157412,
+     "action_log_loss": 0.8033,
+     "danger_auc": 0.928,
+     "added_auc": 0.0085,
+     "added_auc_ci95": [
+      0.0063,
+      0.0108
+     ],
+     "naive_auc": 0.9195,
+     "ent_auc": 0.928
+    },
+    {
+     "receiver_top1": 0.4095,
+     "frames": 157412,
+     "action_log_loss": 0.8034,
+     "danger_auc": 0.9274,
+     "added_auc": 0.0091,
+     "added_auc_ci95": [
+      0.0073,
+      0.0107
+     ],
+     "naive_auc": 0.9177,
+     "ent_auc": 0.9268
+    },
+    {
+     "receiver_top1": 0.4022,
+     "frames": 157412,
+     "action_log_loss": 0.8024,
+     "danger_auc": 0.9273,
+     "added_auc": 0.0081,
+     "added_auc_ci95": [
+      0.0062,
+      0.0102
+     ],
+     "naive_auc": 0.9197,
+     "ent_auc": 0.9278
+    }
+   ],
+   "mean": {
+    "receiver_top1": 0.406,
+    "action_log_loss": 0.803,
+    "danger_auc": 0.9276,
+    "added_auc": 0.0086,
+    "added_auc_ci95": [
+     0.0066,
+     0.0106
+    ],
+    "added_auc_by_seed": [
+     0.0085,
+     0.0091,
+     0.0081
+    ]
+   }
+  },
+  {
+   "frac": 0.4,
+   "seeds": [
+    {
+     "receiver_top1": 0.3558,
+     "frames": 157412,
+     "action_log_loss": 0.8529,
+     "danger_auc": 0.926,
+     "added_auc": 0.0073,
+     "added_auc_ci95": [
+      0.0058,
+      0.0089
+     ],
+     "naive_auc": 0.9189,
+     "ent_auc": 0.9262
+    },
+    {
+     "receiver_top1": 0.3528,
+     "frames": 157412,
+     "action_log_loss": 0.8508,
+     "danger_auc": 0.9259,
+     "added_auc": 0.0075,
+     "added_auc_ci95": [
+      0.0056,
+      0.0091
+     ],
+     "naive_auc": 0.9188,
+     "ent_auc": 0.9263
+    },
+    {
+     "receiver_top1": 0.3568,
+     "frames": 157412,
+     "action_log_loss": 0.852,
+     "danger_auc": 0.9266,
+     "added_auc": 0.008,
+     "added_auc_ci95": [
+      0.0059,
+      0.01
+     ],
+     "naive_auc": 0.9198,
+     "ent_auc": 0.9277
+    }
+   ],
+   "mean": {
+    "receiver_top1": 0.3551,
+    "action_log_loss": 0.8519,
+    "danger_auc": 0.9262,
+    "added_auc": 0.0076,
+    "added_auc_ci95": [
+     0.0058,
+     0.0093
+    ],
+    "added_auc_by_seed": [
+     0.0073,
+     0.0075,
+     0.008
+    ]
+   }
+  }
+ ],
+ "id_swaps": [
+  {
+   "rate": 0.01,
+   "seeds": [
+    {
+     "receiver_top1": 0.4854,
+     "frames": 157412,
+     "action_log_loss": 0.7481,
+     "danger_auc": 0.9297,
+     "added_auc": 0.0099,
+     "added_auc_ci95": [
+      0.0079,
+      0.0122
+     ],
+     "naive_auc": 0.9187,
+     "ent_auc": 0.9286
+    },
+    {
+     "receiver_top1": 0.4856,
+     "frames": 157412,
+     "action_log_loss": 0.748,
+     "danger_auc": 0.9297,
+     "added_auc": 0.0101,
+     "added_auc_ci95": [
+      0.0079,
+      0.0123
+     ],
+     "naive_auc": 0.9185,
+     "ent_auc": 0.9285
+    },
+    {
+     "receiver_top1": 0.4855,
+     "frames": 157412,
+     "action_log_loss": 0.7481,
+     "danger_auc": 0.9297,
+     "added_auc": 0.01,
+     "added_auc_ci95": [
+      0.008,
+      0.012
+     ],
+     "naive_auc": 0.9188,
+     "ent_auc": 0.9288
+    }
+   ],
+   "mean": {
+    "receiver_top1": 0.4855,
+    "action_log_loss": 0.7481,
+    "danger_auc": 0.9297,
+    "added_auc": 0.01,
+    "added_auc_ci95": [
+     0.0079,
+     0.0122
+    ],
+    "added_auc_by_seed": [
+     0.0099,
+     0.0101,
+     0.01
+    ]
+   }
+  },
+  {
+   "rate": 0.05,
+   "seeds": [
+    {
+     "receiver_top1": 0.4845,
+     "frames": 157412,
+     "action_log_loss": 0.7492,
+     "danger_auc": 0.9295,
+     "added_auc": 0.0101,
+     "added_auc_ci95": [
+      0.0078,
+      0.0122
+     ],
+     "naive_auc": 0.9182,
+     "ent_auc": 0.9283
+    },
+    {
+     "receiver_top1": 0.4852,
+     "frames": 157412,
+     "action_log_loss": 0.7488,
+     "danger_auc": 0.9295,
+     "added_auc": 0.0097,
+     "added_auc_ci95": [
+      0.0076,
+      0.0116
+     ],
+     "naive_auc": 0.9184,
+     "ent_auc": 0.9282
+    },
+    {
+     "receiver_top1": 0.4846,
+     "frames": 157412,
+     "action_log_loss": 0.7485,
+     "danger_auc": 0.9298,
+     "added_auc": 0.0097,
+     "added_auc_ci95": [
+      0.0079,
+      0.0116
+     ],
+     "naive_auc": 0.9191,
+     "ent_auc": 0.9287
+    }
+   ],
+   "mean": {
+    "receiver_top1": 0.4848,
+    "action_log_loss": 0.7488,
+    "danger_auc": 0.9296,
+    "added_auc": 0.0098,
+    "added_auc_ci95": [
+     0.0078,
+     0.0118
+    ],
+    "added_auc_by_seed": [
+     0.0101,
+     0.0097,
+     0.0097
+    ]
+   }
+  }
+ ],
+ "inferred_carrier_agreement": {
+  "same": 0.738,
+  "none": 0.2273,
+  "teammate": 0.0069,
+  "opponent": 0.0279,
+  "frames": 157965
+ },
+ "inferred_carrier": {
+  "inferred": {
+   "receiver_top1": 0.4671,
+   "frames": 122057,
+   "action_log_loss": 0.7635,
+   "danger_auc": 0.8879,
+   "added_auc": 0.013,
+   "added_auc_ci95": [
+    0.0104,
+    0.016
+   ],
+   "naive_auc": 0.893,
+   "ent_auc": 0.906
+  },
+  "annotated_same_frames": {
+   "receiver_top1": 0.4813,
+   "frames": 122057,
+   "action_log_loss": 0.7473,
+   "danger_auc": 0.9283,
+   "added_auc": 0.0099,
+   "added_auc_ci95": [
+    0.0075,
+    0.0123
+   ],
+   "naive_auc": 0.9181,
+   "ent_auc": 0.9279
+  }
+ }
+}
