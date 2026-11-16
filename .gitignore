@@ -6,3 +6,7 @@ dist/
 *.parquet
 *.npz
 .ipynb_checkpoints/
+
+# local working notes and run logs (kept on disk, not committed)
+docs/fix_pass/
+*.stackdump
