@@ -1,7 +1,7 @@
 # Shot recalibration: kept, and it failed one pre-registered test
 
 The package ships an isotonic recalibration of P(shot). Before looking, the research record
-(`research/nte_spec_shotcal.py`) froze this rule: keep it only if shot ECE and the tail error (frames with
+([`research/nte_spec_shotcal.py`](https://github.com/varunrout/expected-next-threat/blob/research-archive/research/nte_spec_shotcal.py) on the `research-archive` branch) froze this rule: keep it only if shot ECE and the tail error (frames with
 P(shot) of 0.5 or more) both fall, shot log-loss does not rise, and the danger and shot-in-5s AUC of ENT do not
 fall by more than 0.001 (lower bound of the match-bootstrap interval above -0.001).
 

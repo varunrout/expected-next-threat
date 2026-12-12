@@ -1,5 +1,6 @@
 name: ci
-on: [push, pull_request]
+# Runs on demand only while GitHub Actions is unavailable on this account.
+on: [workflow_dispatch]
 jobs:
   test:
     strategy:

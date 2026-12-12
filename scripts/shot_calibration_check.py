@@ -2,7 +2,7 @@
 
     python scripts/shot_calibration_check.py [--cache FILE]
 
-The research record (research/nte_spec_shotcal.py) froze this rule before looking:
+The research record (research/nte_spec_shotcal.py on the research-archive branch) froze this rule before looking:
 
     keep the recalibration if shot ECE and the tail error (frames with P(shot) >= 0.5) both fall, shot
     log-loss does not rise, and ENT_full's AUC for danger and for a shot in 5 s does not fall by more than
