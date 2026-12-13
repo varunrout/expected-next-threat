@@ -16,7 +16,7 @@ RADIUS = 1.5   # m
 CONFIRM = 2    # consecutive frames before the carrier changes
 
 
-def nearest_to_ball(M: Match, radius: float = RADIUS):
+def nearest_to_ball(M: Match, radius: float = RADIUS) -> np.ndarray:
     """Per frame: slot of the player nearest the ball if within `radius`, else -1. Ball or player gaps give -1."""
     d = np.hypot(M.X - M.BX[:, None], M.Y - M.BY[:, None])
     d = np.where(np.isnan(d), np.inf, d)
@@ -24,7 +24,7 @@ def nearest_to_ball(M: Match, radius: float = RADIUS):
     return np.where(d[np.arange(len(k)), k] <= radius, k, -1)
 
 
-def apply_hysteresis(cand: np.ndarray, confirm: int = CONFIRM):
+def apply_hysteresis(cand: np.ndarray, confirm: int = CONFIRM) -> tuple[np.ndarray, np.ndarray]:
     """Causal smoothing of a per-frame candidate series (-1 = nobody).
 
     Returns (carrier, since): the carrier slot at each frame and the frame at which that carrier took over."""
@@ -43,19 +43,20 @@ def apply_hysteresis(cand: np.ndarray, confirm: int = CONFIRM):
     return carrier, since
 
 
-def infer_carriers(M: Match, radius: float = RADIUS, confirm: int = CONFIRM):
+def infer_carriers(M: Match, radius: float = RADIUS, confirm: int = CONFIRM) -> tuple[np.ndarray, np.ndarray]:
     """Causal carrier slot per frame (-1 = nobody) and the frame at which that carrier took over."""
     return apply_hysteresis(nearest_to_ball(M, radius), confirm)
 
 
-def attack_sign(match: Match, pp: pd.DataFrame) -> dict:
+def attack_sign(match: Match, pp: pd.DataFrame) -> dict[tuple[int, int], float]:
     """(team_id, period) -> +1 if that team attacks left to right. Fixed at kick-off, so known in advance."""
     ppm = pp[pp.match_id == match.match_id]
     s = ppm.groupby(["team_id", "period"]).attacking_side.first()
     return {k: 1.0 if v == "left_to_right" else -1.0 for k, v in s.items()}
 
 
-def inferred_carrier_frames(match: Match, pp: pd.DataFrame, C: pd.DataFrame, radius: float = RADIUS, confirm: int = CONFIRM):
+def inferred_carrier_frames(match: Match, pp: pd.DataFrame, C: pd.DataFrame, radius: float = RADIUS,
+                            confirm: int = CONFIRM) -> tuple[pd.DataFrame, float]:
     """Re-label the annotated carrier frames C with the inferred carrier.
 
     Keeps C's frames, possession ids and outcome columns (so evaluation targets are unchanged) and replaces

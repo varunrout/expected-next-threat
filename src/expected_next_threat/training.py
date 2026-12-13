@@ -5,12 +5,13 @@ come from a receiver model that never saw that match, exactly as at prediction t
 """
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 
 from .danger import DANGER_FEATURES, TREND_FEATURES, DangerModel, ShotCalibrator, ball_features, danger_targets, trend_features
-from types import SimpleNamespace
-
 from .data import FPS, MATCH_IDS, Match, load_match
 from .engine import NextThreatEngine
 from .features import candidate_features, carrier_features
@@ -24,7 +25,8 @@ FOLDS = ((1959846, 2016236, 1986691, 2006229), (1899585, 2006363, 1874553, 20152
          (1953632, 2011166, 2007721, 2010085), (1925299, 1927964, 1996435, 1886347))
 
 
-def receiver_rows(M: Match, pp: pd.DataFrame, max_lag: int = 40, step: int = 2, passer=None) -> pd.DataFrame:
+def receiver_rows(M: Match, pp: pd.DataFrame, max_lag: int = 40, step: int = 2,
+                  passer: Callable | None = None) -> pd.DataFrame:
     """Every 0.2 s carrier frame of each open-play targeted pass, from reception to 0.2 s before release
     (at most 4 s). Each pass is weighted once.
 
@@ -62,12 +64,13 @@ def receiver_rows(M: Match, pp: pd.DataFrame, max_lag: int = 40, step: int = 2, 
 
 
 def finish_receiver_rows(C: pd.DataFrame) -> pd.DataFrame:
+    """Keep frames with exactly one targeted candidate, and weight rows so that each pass counts once."""
     C = C[C.groupby("frame_uid").y.transform("sum") == 1].reset_index(drop=True)
     C["w"] = 1.0 / C.groupby("pass_uid").frame_uid.transform("nunique")
     return C
 
 
-def action_rows(M: Match, C: pd.DataFrame, agg: pd.DataFrame, xt, xg) -> pd.DataFrame:
+def action_rows(M: Match, C: pd.DataFrame, agg: pd.DataFrame, xt: np.ndarray, xg: XG) -> pd.DataFrame:
     """Carrier rows with pass-layer summaries, the 1 s action label and the 1 s carry displacement."""
     ok = agg.ent.notna().values  # frames with at least one candidate teammate
     C = C[ok].reset_index(drop=True); agg = agg[ok].reset_index(drop=True)
@@ -87,7 +90,7 @@ def action_rows(M: Match, C: pd.DataFrame, agg: pd.DataFrame, xt, xg) -> pd.Data
     return F
 
 
-def fit_value_maps(ms, pp, exclude=()):
+def fit_value_maps(ms: dict[int, Match], pp: pd.DataFrame, exclude: Iterable[int] = ()) -> tuple[np.ndarray, XG]:
     """Fit the 12 x 8 xT grid and the distance-angle xG on every match in ms except those in exclude."""
     keep = [m for m in ms if m not in exclude]
     pitch = pd.DataFrame({m: dict(pitch_length=ms[m].pitch_length, pitch_width=ms[m].pitch_width) for m in keep}).T
@@ -95,7 +98,8 @@ def fit_value_maps(ms, pp, exclude=()):
     return fit_xt(pk, pitch), XG().fit(pk, pitch)
 
 
-def prepare(match_ids=MATCH_IDS, quiet=True):
+def prepare(match_ids: Iterable[int] = MATCH_IDS,
+            quiet: bool = True) -> tuple[dict[int, Match], pd.DataFrame, np.ndarray, XG]:
     """Load matches, stitch possessions, fit the value maps on all of them."""
     ms = {m: load_match(m, quiet=quiet) for m in match_ids}
     ev = pd.concat([m.events for m in ms.values()], ignore_index=True)
@@ -104,7 +108,8 @@ def prepare(match_ids=MATCH_IDS, quiet=True):
     return ms, pp, xt, xg
 
 
-def fit_engine(match_ids=MATCH_IDS, folds=FOLDS, quiet=True, log=print, fold_value_maps=True):
+def fit_engine(match_ids: Iterable[int] = MATCH_IDS, folds: Iterable[Iterable[int]] = FOLDS, quiet: bool = True,
+               log: Callable[[str], None] = print, fold_value_maps: bool = True) -> SimpleNamespace:
     """Fit the full engine on match_ids, and score every match with fold models that never saw it.
 
     With fold_value_maps (the default) the xT grid and the xG model that score fold k are fitted on the
@@ -171,7 +176,10 @@ def fit_engine(match_ids=MATCH_IDS, folds=FOLDS, quiet=True, log=print, fold_val
                            xt_by_match=xt_by_match, fold_engines=fold_engines)
 
 
-def fit_stage2(engine, oof, A, ms, pp, carriers, folds=FOLDS, log=print, xt_by_match=None, fold_models=None):
+def fit_stage2(engine: NextThreatEngine, oof: pd.DataFrame, A: pd.DataFrame, ms: dict[int, Match], pp: pd.DataFrame,
+               carriers: dict[int, pd.DataFrame], folds: Iterable[Iterable[int]] = FOLDS,
+               log: Callable[[str], None] = print, xt_by_match: dict[int, np.ndarray] | None = None,
+               fold_models: dict | None = None) -> tuple[NextThreatEngine, pd.DataFrame]:
     """Shot calibration and the danger layer, both fitted on out-of-match engine scores.
 
     xt_by_match maps each match to the xT grid that scored it (default: the engine's own grid).

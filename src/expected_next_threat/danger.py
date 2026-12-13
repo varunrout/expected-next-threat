@@ -4,8 +4,8 @@ ShotCalibrator  isotonic map for P(shot), fitted on out-of-match scores; the oth
                 probabilities are rescaled so the four still sum to 1.
 DangerModel     P(box entry or shot within the next 5 s of the same team possession), for frames with
                 the ball outside the opponent box. Inputs: ball position and xT, best and mean
-                teammate xT, ENT_full and its recent trend (1 s ago, 1 s change, 2 s maximum, drop
-                from that maximum). Uses past and present only.
+                teammate xT, ENT_full and its recent trend (value 1 s ago, 1 s change, maximum over the
+                last 11 on-ball rows, drop from that maximum). Uses past and present only.
 """
 from __future__ import annotations
 
@@ -25,16 +25,23 @@ DANGER_PARAMS = dict(n_estimators=300, learning_rate=0.03, num_leaves=15, min_ch
                      subsample_freq=1, colsample_bytree=0.9, verbose=-1, n_jobs=2)
 
 
-def in_box(x, y, L):
+def in_box(x: np.ndarray, y: np.ndarray, L: float) -> np.ndarray:
+    """True where an attack-normalised position (centre origin, metres) is inside the opponent penalty area."""
     return (x > L / 2 - 16.5) & (np.abs(y) < 20.16)
 
 
 class ShotCalibrator:
-    def __init__(self, x=None, y=None):
+    """Isotonic recalibration of P(shot); the other three action probabilities are rescaled to keep the sum at 1.
+
+    Stored as the isotonic thresholds (x, y), so it round-trips through JSON with `to_dict`.
+    """
+
+    def __init__(self, x: np.ndarray | list | None = None, y: np.ndarray | list | None = None):
         self.x = None if x is None else np.asarray(x, float)
         self.y = None if y is None else np.asarray(y, float)
 
-    def fit(self, p_shot, is_shot) -> "ShotCalibrator":
+    def fit(self, p_shot: np.ndarray, is_shot: np.ndarray) -> "ShotCalibrator":
+        """Fit the isotonic map on out-of-match P(shot) scores and 0/1 shot outcomes."""
         iso = IsotonicRegression(y_min=1e-4, y_max=0.99, out_of_bounds="clip").fit(p_shot, is_shot)
         self.x, self.y = iso.X_thresholds_, iso.y_thresholds_
         return self
@@ -48,7 +55,8 @@ class ShotCalibrator:
         Q = P * scale[:, None]; Q[:, 2] = pc
         return Q
 
-    def to_dict(self):
+    def to_dict(self) -> dict:
+        """The thresholds as plain lists, for meta.json."""
         return dict(x=None if self.x is None else self.x.tolist(), y=None if self.y is None else self.y.tolist())
 
 
@@ -66,7 +74,8 @@ def trend_features(frames: pd.DataFrame) -> pd.DataFrame:
         S[["match_id", "frame"] + TREND_FEATURES], on=["match_id", "frame"], how="left")
 
 
-def ball_features(M: Match, frames: np.ndarray, carrier_slots: np.ndarray, signs: np.ndarray, xt) -> pd.DataFrame:
+def ball_features(M: Match, frames: np.ndarray, carrier_slots: np.ndarray, signs: np.ndarray, xt: np.ndarray) -> pd.DataFrame:
+    """Ball position (attack-normalised), |y|, ball xT and an in-box flag; a missing ball takes the carrier's position."""
     L, W = M.pitch_length, M.pitch_width
     bx = M.BX[frames] * signs; by = M.BY[frames] * signs
     cx = M.X[frames, carrier_slots] * signs; cy = M.Y[frames, carrier_slots] * signs
@@ -75,7 +84,11 @@ def ball_features(M: Match, frames: np.ndarray, carrier_slots: np.ndarray, signs
 
 
 def danger_targets(M: Match, C: pd.DataFrame, pp: pd.DataFrame, horizon_s: int = HORIZON_S) -> pd.DataFrame:
-    """box / shot within the horizon in the same team possession (10 fps ball track)."""
+    """Targets: box entry or shot within the horizon in the same team possession (10 fps ball track).
+
+    The window is cut at the team possession's last `frame_end`, so a failed pass or cross into the box after
+    the final release does not count as a box entry; shots count.
+    """
     L = M.pitch_length
     tpend = pp.groupby("tp").frame_end.max()
     shots = pp[pp.end_type == "shot"].groupby("tp").frame_end.apply(np.sort).to_dict()
@@ -96,17 +109,20 @@ class DangerModel:
     """LightGBM, then an isotonic map fitted on out-of-match scores (the raw model runs a little hot above 0.6)."""
     features = DANGER_FEATURES
 
-    def __init__(self, booster=None, calib_x=None, calib_y=None):
+    def __init__(self, booster: lgb.Booster | None = None, calib_x: np.ndarray | list | None = None,
+                 calib_y: np.ndarray | list | None = None):
         self.booster = booster
         self.calib_x = None if calib_x is None else np.asarray(calib_x, float)
         self.calib_y = None if calib_y is None else np.asarray(calib_y, float)
 
-    def calibrate(self, raw, y) -> "DangerModel":
+    def calibrate(self, raw: np.ndarray, y: np.ndarray) -> "DangerModel":
+        """Fit the isotonic map on out-of-match raw scores and 0/1 danger outcomes."""
         iso = IsotonicRegression(y_min=0.0, y_max=1.0, out_of_bounds="clip").fit(raw, y)
         self.calib_x, self.calib_y = iso.X_thresholds_, iso.y_thresholds_
         return self
 
     def predict_raw(self, F: pd.DataFrame) -> np.ndarray:
+        """Uncalibrated LightGBM probability."""
         return self.booster.predict(F[self.features])
 
     def fit(self, D: pd.DataFrame) -> "DangerModel":
@@ -116,11 +132,14 @@ class DangerModel:
         return self
 
     def predict(self, F: pd.DataFrame) -> np.ndarray:
+        """Calibrated P(danger in 5 s), or the raw score if no calibration is stored."""
         p = self.predict_raw(F)
         return p if self.calib_x is None else np.interp(p, self.calib_x, self.calib_y)
 
-    def predict_calibrated(self, raw) -> np.ndarray:
+    def predict_calibrated(self, raw: np.ndarray) -> np.ndarray:
+        """Apply the stored calibration to raw scores."""
         return np.interp(raw, self.calib_x, self.calib_y)
 
-    def calibration_dict(self):
+    def calibration_dict(self) -> dict:
+        """The calibration thresholds as plain lists, for meta.json."""
         return dict(x=None if self.calib_x is None else self.calib_x.tolist(), y=None if self.calib_y is None else self.calib_y.tolist())

@@ -9,16 +9,27 @@ The attacking team always plays left to right.
 """
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 import pandas as pd
 
 from .data import FPS
 
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.collections import PathCollection
+    from matplotlib.figure import Figure
+
+    from .data import Match
+    from .engine import NextThreatEngine
+
 INK = "#1f2937"; MUTED = "#9ca3af"; LINE = "#a8b0ac"; GRASS = "#f3f5f1"
 DANGER = "#c2410c"; CARRY = "#0f6b5c"; BALL = "#111111"
 
 
-def draw_pitch(ax, L=105.0, W=68.0):
+def draw_pitch(ax: Axes, L: float = 105.0, W: float = 68.0) -> Axes:
+    """Pitch lines, boxes and centre circle on a grass background (centre origin, metres)."""
     ax.set_facecolor(GRASS)
     kw = dict(color=LINE, lw=1, zorder=1)
     ax.plot([-L / 2, L / 2, L / 2, -L / 2, -L / 2], [-W / 2, -W / 2, W / 2, W / 2, -W / 2], **kw)
@@ -33,13 +44,15 @@ def draw_pitch(ax, L=105.0, W=68.0):
 
 
 def _row(live: pd.DataFrame, frame: int) -> pd.Series:
+    """The engine row for a frame, or for the nearest on-ball frame if the ball is in flight."""
     r = live[live.frame == frame]
     if len(r) == 0:   # nearest on-ball frame
         r = live.iloc[[int(np.argmin(np.abs(live.frame.values - frame)))]]
     return r.iloc[0]
 
 
-def draw_frame(ax, engine, match, row: pd.Series, show_text=True, vmax=None):
+def draw_frame(ax: Axes, engine: NextThreatEngine, match: Match, row: pd.Series, show_text: bool = True,
+               vmax: float | None = None) -> tuple[PathCollection, pd.DataFrame]:
     """Players, ball, receiver probabilities (circle area, colour = xT at the reception point) and the carry."""
     from matplotlib.patches import Ellipse
     f, s = int(row.frame), float(row.sign)
@@ -69,7 +82,8 @@ def draw_frame(ax, engine, match, row: pd.Series, show_text=True, vmax=None):
     return sc, cand
 
 
-def plot_frame(engine, match, live: pd.DataFrame, frame: int | None = None, clock: str | None = None, ax=None):
+def plot_frame(engine: NextThreatEngine, match: Match, live: pd.DataFrame, frame: int | None = None,
+               clock: str | None = None, ax: Axes | None = None) -> Axes:
     """One frame: who gets the next pass, where the carry goes, and what it is worth."""
     import matplotlib.pyplot as plt
     if frame is None:
@@ -84,7 +98,7 @@ def plot_frame(engine, match, live: pd.DataFrame, frame: int | None = None, cloc
     return ax
 
 
-def _with_gaps(p: pd.DataFrame, cols):
+def _with_gaps(p: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
     """Insert NaN rows where nobody holds the ball, so a line plot shows gaps instead of joining them."""
     gap = p.clock.diff() > 0.25
     filler = p[gap].copy(); filler["clock"] = filler.clock - 0.1
@@ -93,7 +107,11 @@ def _with_gaps(p: pd.DataFrame, cols):
     return pd.concat([p, filler]).sort_values("clock")
 
 
-def draw_timeline(ax_top, ax_bot, poss: pd.DataFrame, cursor=None):
+def draw_timeline(ax_top: Axes, ax_bot: Axes | None, poss: pd.DataFrame, cursor: float | None = None) -> pd.DataFrame:
+    """ENT (orange) and the ball's own xT (grey) through a possession, with gaps for passes in flight.
+
+    The optional cursor (seconds into the possession) draws a vertical marker, for animations.
+    """
     p = poss.copy(); p["clock"] = p.t - p.t.iloc[0]
     q = _with_gaps(p, ["ent_full", "xt_here", "p_danger5"])
     ax_top.plot(q.clock, q.ent_full, color=DANGER, lw=2, label="ENT, next 1 s")
@@ -112,7 +130,7 @@ def draw_timeline(ax_top, ax_bot, poss: pd.DataFrame, cursor=None):
     return p
 
 
-def plot_possession(match, live: pd.DataFrame, possession: int, axes=None):
+def plot_possession(match: Match, live: pd.DataFrame, possession: int, axes: tuple[Axes, Axes] | None = None) -> tuple[Axes, Axes]:
     """Danger timeline of one team possession."""
     import matplotlib.pyplot as plt
     poss = live[live.tp == possession]
@@ -123,7 +141,8 @@ def plot_possession(match, live: pd.DataFrame, possession: int, axes=None):
     return axes
 
 
-def plot_moment(engine, match, live: pd.DataFrame, possession: int, frame: int | None = None, title: str | None = None):
+def plot_moment(engine: NextThreatEngine, match: Match, live: pd.DataFrame, possession: int, frame: int | None = None,
+                title: str | None = None) -> Figure:
     """Frame plus timeline in one figure (README Figure 1). Defaults to the frame where ENT peaks."""
     import matplotlib.pyplot as plt
     poss = live[live.tp == possession]
@@ -143,7 +162,8 @@ def plot_moment(engine, match, live: pd.DataFrame, possession: int, frame: int |
     return fig
 
 
-def animate_possession(engine, match, live: pd.DataFrame, possession: int, path: str, step: int = 2, fps: int = 5, lead_in_s: float = 0.0):
+def animate_possession(engine: NextThreatEngine, match: Match, live: pd.DataFrame, possession: int, path: str,
+                       step: int = 2, fps: int = 5, lead_in_s: float = 0.0) -> str:
     """Animate a possession at 0.2 s steps (real time at fps=5). Writes .gif (Pillow) or .mp4 (needs ffmpeg)."""
     import matplotlib.pyplot as plt
     from matplotlib.animation import FuncAnimation, FFMpegWriter, PillowWriter
@@ -157,7 +177,8 @@ def animate_possession(engine, match, live: pd.DataFrame, possession: int, path:
     on = poss.set_index("frame")
     last = {"row": poss.iloc[0]}
 
-    def draw(f):
+    def draw(f: int) -> list:
+        """Draw one animation frame: the full overlay on on-ball frames, players and ball only in flight."""
         ax.clear(); a1.clear()
         if f in on.index:
             last["row"] = on.loc[f].copy(); last["row"]["frame"] = f

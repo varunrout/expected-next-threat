@@ -14,18 +14,20 @@ NX, NY = 12, 8
 _POST = 7.32
 
 
-def _cell(x, y, L, W):
+def _cell(x: np.ndarray, y: np.ndarray, L: float | np.ndarray, W: float | np.ndarray) -> np.ndarray:
+    """Flat index (cx * NY + cy) of the 12 x 8 grid cell holding each position; positions off the pitch are clipped."""
     cx = np.clip(((np.asarray(x) + L / 2) / L * NX).astype(int), 0, NX - 1)
     cy = np.clip(((np.asarray(y) + W / 2) / W * NY).astype(int), 0, NY - 1)
     return cx * NY + cy
 
 
-def xt_at(xt: np.ndarray, x, y, L, W) -> np.ndarray:
+def xt_at(xt: np.ndarray, x: np.ndarray, y: np.ndarray, L: float | np.ndarray, W: float | np.ndarray) -> np.ndarray:
     """xT at attack-normalised positions (team attacks +x; centre origin, metres)."""
     return xt[_cell(x, y, L, W)]
 
 
-def _dist_angle(x, y, L):
+def _dist_angle(x: np.ndarray, y: np.ndarray, L: float | np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Distance to the centre of the goal and the angle subtended by the posts, from attack-normalised positions."""
     dx = L / 2 - np.asarray(x, float); y = np.asarray(y, float)
     return np.hypot(dx, y), np.abs(np.arctan2(_POST * dx, dx ** 2 + y ** 2 - (_POST / 2) ** 2))
 
@@ -74,11 +76,12 @@ def fit_xt(pp: pd.DataFrame, pitch: pd.DataFrame, iters: int = 50) -> np.ndarray
 class XG:
     """P(goal | shot) from distance and angle to goal. Stores only three numbers."""
 
-    def __init__(self, coef=None, intercept=None):
+    def __init__(self, coef: np.ndarray | list | None = None, intercept: float | None = None):
         self.coef = None if coef is None else np.asarray(coef, float)
         self.intercept = None if intercept is None else float(intercept)
 
     def fit(self, pp: pd.DataFrame, pitch: pd.DataFrame) -> "XG":
+        """Logistic regression of goal on distance and angle, over every shot in pp."""
         pp = pp.join(pitch[["pitch_length"]], on="match_id")
         sh = pp[pp.end_type == "shot"]
         d, a = _dist_angle(sh.x_end.values, sh.y_end.values, sh.pitch_length.values)
@@ -86,10 +89,12 @@ class XG:
         self.coef = lr.coef_[0]; self.intercept = float(lr.intercept_[0])
         return self
 
-    def __call__(self, x, y, L) -> np.ndarray:
+    def __call__(self, x: np.ndarray, y: np.ndarray, L: float | np.ndarray) -> np.ndarray:
+        """P(goal | shot from here) at attack-normalised positions."""
         d, a = _dist_angle(x, y, L)
         z = self.intercept + self.coef[0] * d + self.coef[1] * a
         return 1.0 / (1.0 + np.exp(-z))
 
-    def to_dict(self):
+    def to_dict(self) -> dict:
+        """Coefficients and intercept as plain numbers, for meta.json."""
         return dict(coef=self.coef.tolist(), intercept=self.intercept)

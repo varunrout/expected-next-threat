@@ -1,13 +1,22 @@
 """Features. Every feature at frame f uses only frames f, f - 0.5 s and f - 1 s.
 
 Coordinates are flipped by `sign` so the team in possession attacks +x.
+
+Argument names used below: M is the Match; f / frames are frame indices; cs / pslots are carrier slots; tm /
+teams are the team ids in possession; s / signs are +1 or -1 per frame; L and W are pitch length and width.
 """
 from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
 from .data import FPS
+
+if TYPE_CHECKING:
+    from .data import Match
+    from .values import XG
 
 RECEIVER_POS = ["d", "dxr", "adyr", "xj", "ayj", "dgoal_j", "rank_d", "d_rel_min", "n_cand",
                 "nd_j", "nd3_j", "lane_min", "lane_n2", "xp", "ayp"]
@@ -20,8 +29,13 @@ ACTION_FEATURES = CARRIER_FEATURES + ["xg_here", "xt_here", "pmax", "ent", "max_
 BALL_SPEED = 15.0  # m/s, for the receiver's target point
 
 
-def candidate_features(M, frames, pslots, teams, signs, L, W, chunk=20000) -> pd.DataFrame:
-    """One row per (frame, outfield teammate of the carrier). `row` indexes the input arrays."""
+def candidate_features(M: Match, frames: np.ndarray, pslots: np.ndarray, teams: np.ndarray, signs: np.ndarray,
+                       L: float, W: float, chunk: int = 20000) -> pd.DataFrame:
+    """One row per (frame, outfield teammate of the carrier). `row` indexes the input arrays.
+
+    Columns are RECEIVER_POS and RECEIVER_MOVE (t_on_ball is added by the caller), plus det_j and yj.
+    Frames are processed in chunks to bound memory.
+    """
     out = []
     for a in range(0, len(frames), chunk):
         f = frames[a:a + chunk]; p = pslots[a:a + chunk]; t = teams[a:a + chunk]; s = signs[a:a + chunk][:, None]
@@ -76,8 +90,13 @@ def candidate_features(M, frames, pslots, teams, signs, L, W, chunk=20000) -> pd
     return pd.concat(out, ignore_index=True)
 
 
-def receiver_targets(M, fj, slot, cs, sj, L, W, iters=2):
-    """Where each candidate will be when a pass arrives: position + velocity x ball time (capped 2 s)."""
+def receiver_targets(M: Match, fj: np.ndarray, slot: np.ndarray, cs: np.ndarray, sj: np.ndarray, L: float, W: float,
+                     iters: int = 2) -> tuple[np.ndarray, np.ndarray]:
+    """Where each candidate will be when a pass arrives: position + velocity x ball time (capped 2 s).
+
+    fj, slot, cs, sj are per candidate row (frame, candidate slot, carrier slot, sign). The ball travel time is
+    refined `iters` times at BALL_SPEED. Returns attack-normalised (x, y), clipped to the pitch.
+    """
     X = M.X[fj, slot] * sj; Y = M.Y[fj, slot] * sj
     VX = np.nan_to_num(X - M.X[np.maximum(fj - FPS, 0), slot] * sj); VY = np.nan_to_num(Y - M.Y[np.maximum(fj - FPS, 0), slot] * sj)
     BX = M.BX[fj] * sj; BY = M.BY[fj] * sj
@@ -89,8 +108,12 @@ def receiver_targets(M, fj, slot, cs, sj, L, W, iters=2):
     return tx, ty
 
 
-def carrier_features(M, f, cs, tm, s, tob, L, W, xt, xg) -> pd.DataFrame:
-    """One row per carrier frame: position, movement, pressure and context (no pass-layer columns)."""
+def carrier_features(M: Match, f: np.ndarray, cs: np.ndarray, tm: np.ndarray, s: np.ndarray, tob: np.ndarray,
+                     L: float, W: float, xt: np.ndarray, xg: XG) -> pd.DataFrame:
+    """One row per carrier frame: position, movement, pressure and context (no pass-layer columns).
+
+    tob is the time on the ball in seconds. Returns CARRIER_FEATURES plus cy, xg_here, xt_here and detection flags.
+    """
     from .values import xt_at
     n = len(f); r = np.arange(n)
     Xa = M.X[f] * s[:, None]; Ya = M.Y[f] * s[:, None]

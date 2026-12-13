@@ -35,6 +35,7 @@ def cache_dir() -> Path:
 
 
 def _download(url: str, dest: Path) -> None:
+    """Stream a URL to dest via a .part file, so an interrupted download never looks complete."""
     tmp = dest.with_suffix(dest.suffix + ".part")
     with urllib.request.urlopen(url, timeout=120) as r, open(tmp, "wb") as fh:
         while chunk := r.read(1 << 20):
@@ -78,11 +79,12 @@ class Match:
     BX: np.ndarray
     BY: np.ndarray
     BDET: np.ndarray
-    slot: dict = field(default_factory=dict)
-    periods: list = field(default_factory=list)   # [{period, start_frame, end_frame}, ...]
+    slot: dict[int, int] = field(default_factory=dict)   # player_id -> slot
+    periods: list[dict] = field(default_factory=list)   # [{period, start_frame, end_frame}, ...]
 
     @property
     def nf(self) -> int:
+        """Number of tracking frames."""
         return self.X.shape[0]
 
     def frame_at(self, clock: str) -> int:
@@ -97,13 +99,19 @@ class Match:
         return int(p["start_frame"] + (sec - base) * FPS)
 
     def clock_at(self, frame: int) -> str:
+        """Match clock "mm:ss" for a frame (inverse of `frame_at`)."""
         per = sorted(self.periods, key=lambda p: p["period"])
         p = next((q for q in per if q["start_frame"] <= frame <= q["end_frame"]), per[0] if per else None)
         sec = frame / FPS if p is None else (frame - p["start_frame"]) / FPS + (0 if p["period"] == 1 else 45 * 60)
         return f"{int(sec // 60):02d}:{int(sec % 60):02d}"
 
 
-def _parse_tracking(path: Path, pid_slot: dict):
+def _parse_tracking(path: Path, pid_slot: dict[int, int]) -> tuple[int, tuple[np.ndarray, ...], tuple[np.ndarray, ...]]:
+    """Read a tracking .jsonl into sparse arrays.
+
+    Returns (number of frames, (frame, slot, x, y, detected) for players, (frame, x, y, detected) for the ball).
+    Players not in pid_slot (no start time in the match file) are skipped.
+    """
     frames, ks, xs, ys, ds = [], [], [], [], []
     bf, bx, by, bd = [], [], [], []
     nf = 0

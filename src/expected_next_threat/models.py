@@ -23,25 +23,28 @@ ACTION_PARAMS = dict(n_estimators=300, learning_rate=0.05, num_leaves=31, min_ch
 CLASSES = ["keep", "pass", "shot", "other"]
 
 
-def group_softmax(z, g):
+def group_softmax(z: np.ndarray, g: np.ndarray) -> np.ndarray:
     """Softmax of scores z within groups g (integer codes)."""
     z = z - pd.Series(z).groupby(g).transform("max").values
     e = np.exp(z)
     return e / np.bincount(g, weights=e)[g]
 
 
-def softmax(z):
+def softmax(z: np.ndarray) -> np.ndarray:
+    """Row-wise softmax of an (n, k) score matrix."""
     z = z - z.max(1, keepdims=True); e = np.exp(z); return e / e.sum(1, keepdims=True)
 
 
-def _booster(m):
+def _booster(m: lgb.LGBMModel | lgb.Booster) -> lgb.Booster:
+    """The underlying Booster of a fitted sklearn-API model (or the Booster itself)."""
     return m.booster_ if hasattr(m, "booster_") else m
 
 
 class ReceiverModel:
+    """P(receiver = j | pass): per-candidate LightGBM score, temperature-scaled, softmaxed within each frame."""
     features = RECEIVER_FEATURES
 
-    def __init__(self, booster=None, temperature=1.0):
+    def __init__(self, booster: lgb.Booster | None = None, temperature: float = 1.0):
         self.booster = booster; self.temperature = float(temperature)
 
     def fit(self, C: pd.DataFrame, n_inner: int = 3) -> "ReceiverModel":
@@ -54,7 +57,8 @@ class ReceiverModel:
             oof[it] = mm.predict(C.loc[it, self.features], raw_score=True)
         gt = pd.factorize(C.frame_uid)[0]; yt = C.y.values; wt = C.w.values; pos = yt == 1
 
-        def nll(a):
+        def nll(a: float) -> float:
+            """Weighted negative log-likelihood of the targeted candidate at temperature a."""
             p = group_softmax(a * oof, gt)
             return -np.average(np.log(np.clip(p[pos], 1e-12, 1)), weights=wt[pos])
         self.temperature = float(minimize_scalar(nll, bounds=(0.2, 3), method="bounded").x)
@@ -62,13 +66,15 @@ class ReceiverModel:
         return self
 
     def predict(self, Cf: pd.DataFrame, groups: np.ndarray) -> np.ndarray:
+        """Receiver probabilities for candidate rows Cf; groups are integer frame codes (each group sums to 1)."""
         return group_softmax(self.temperature * self.booster.predict(Cf[self.features], raw_score=True), groups)
 
 
 class ActionModel:
+    """P(keep, pass, shot, other) in the next 1 s: LightGBM multiclass with a fitted temperature."""
     features = ACTION_FEATURES
 
-    def __init__(self, booster=None, temperature=1.0):
+    def __init__(self, booster: lgb.Booster | None = None, temperature: float = 1.0):
         self.booster = booster; self.temperature = float(temperature)
 
     def fit(self, A: pd.DataFrame, n_inner: int = 3) -> "ActionModel":
@@ -86,6 +92,7 @@ class ActionModel:
         return self
 
     def predict(self, F: pd.DataFrame) -> np.ndarray:
+        """(n, 4) probabilities in CLASSES order."""
         return softmax(self.temperature * self.booster.predict(F[self.features], raw_score=True))
 
 
@@ -94,10 +101,11 @@ class CarryModel:
     features = CARRIER_FEATURES
     targets = ("dx", "dy_out")
 
-    def __init__(self, boosters=None):
+    def __init__(self, boosters: dict[str, tuple[lgb.Booster, lgb.Booster]] | None = None):
         self.boosters = boosters or {}
 
     def fit(self, K: pd.DataFrame, n_inner: int = 3) -> "CarryModel":
+        """K: carrier rows with features, dx and dy_out. The spread model is fitted on inner out-of-fold |residuals|."""
         ms = np.sort(K.match_id.unique())
         for tgt in self.targets:
             inner = np.array_split(ms, n_inner); res = np.zeros(len(K))
@@ -108,7 +116,8 @@ class CarryModel:
                                   _booster(lgb.LGBMRegressor(**ACTION_PARAMS).fit(K[self.features], np.abs(res))))
         return self
 
-    def predict(self, F: pd.DataFrame):
+    def predict(self, F: pd.DataFrame) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+        """{target: (mean, sd)} for dx and dy_out; sd is floored at 0.2 m."""
         out = {}
         for tgt in self.targets:
             mu, sd = self.boosters[tgt]
@@ -116,9 +125,11 @@ class CarryModel:
         return out
 
 
-def save_booster(b, path: Path):
+def save_booster(b: lgb.Booster, path: Path) -> None:
+    """Write a Booster as LightGBM text (byte-for-byte checked by tests/test_pretrained_integrity.py)."""
     b.save_model(str(path))
 
 
-def load_booster(path: Path):
+def load_booster(path: Path) -> lgb.Booster:
+    """Read a Booster saved by `save_booster`."""
     return lgb.Booster(model_file=str(path))

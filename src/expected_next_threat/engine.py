@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
@@ -18,12 +19,20 @@ from .models import ActionModel, CarryModel, ReceiverModel, load_booster, save_b
 from .possessions import carrier_frames, stitch_possessions
 from .values import XG, xt_at
 
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+
 PRETRAINED = Path(__file__).parent / "pretrained"
 _GH_NODES, _GH_W = np.polynomial.hermite_e.hermegauss(5)
 _GH_W = _GH_W / _GH_W.sum()
 
 
 class NextThreatEngine:
+    """The fitted engine: xT and xG maps, the receiver, action and carry models, and the optional danger layer.
+
+    Use `NextThreatEngine.pretrained()` for the shipped models, then `predict_match(match)`.
+    """
+
     def __init__(self, xt: np.ndarray, xg: XG, receiver: ReceiverModel, action: ActionModel, carry: CarryModel,
                  shot_calibrator: ShotCalibrator | None = None, danger: DangerModel | None = None):
         self.xt, self.xg, self.receiver, self.action, self.carry = xt, xg, receiver, action, carry
@@ -31,8 +40,13 @@ class NextThreatEngine:
         self.danger = danger
 
     # ------------------------------------------------------------------ layers
-    def pass_layer(self, M: Match, C: pd.DataFrame, return_candidates: bool = False):
-        """Receiver probabilities and pass value for carrier frames C (frame, carrier_slot, team_id, sign, t_on_ball)."""
+    def pass_layer(self, M: Match, C: pd.DataFrame,
+                   return_candidates: bool = False) -> pd.DataFrame | tuple[pd.DataFrame, pd.DataFrame]:
+        """Receiver probabilities and pass value for carrier frames C (frame, carrier_slot, team_id, sign, t_on_ball).
+
+        Returns one row per frame (ent, max_mate_xt, mean_mate_xt, pmax), and with return_candidates also one row
+        per candidate team-mate (p_receiver, xt_target, current and target position).
+        """
         L, W = M.pitch_length, M.pitch_width
         f = C.frame.values.astype(int); cs = C.carrier_slot.values.astype(int)
         tm = C.team_id.values; sg = C.sign.values.astype(float); n = len(C)
@@ -50,7 +64,11 @@ class NextThreatEngine:
                                  xt_target=xtt, x=Cf.xj.values, y=Cf.yj.values, target_x=tx, target_y=ty))
         return agg, cand
 
-    def carry_value(self, F: pd.DataFrame, L: float, W: float):
+    def carry_value(self, F: pd.DataFrame, L: float, W: float) -> tuple[np.ndarray, dict[str, np.ndarray]]:
+        """E[xT where a 1 s carry ends], integrated over the predicted spread with 5 x 5 Gauss-Hermite nodes.
+
+        Returns the expected value per frame and the carry mean and spread columns.
+        """
         cp = self.carry.predict(F)
         (mdx, sdx), (mdy, sdy) = cp["dx"], cp["dy_out"]
         cx, cy = F.cx.values, F.cy.values; sgn = np.sign(cy + 1e-6)
@@ -111,17 +129,20 @@ class NextThreatEngine:
         return out
 
     # ------------------------------------------------------------------ pictures
-    def plot_frame(self, match: Match, live: pd.DataFrame | None = None, frame: int | None = None, clock: str | None = None, ax=None):
+    def plot_frame(self, match: Match, live: pd.DataFrame | None = None, frame: int | None = None, clock: str | None = None,
+                   ax: Axes | None = None) -> Axes:
         """Overlay for one frame. `clock` is the match clock, e.g. "74:12"."""
         from .viz import plot_frame
         return plot_frame(self, match, self.predict_match(match) if live is None else live, frame=frame, clock=clock, ax=ax)
 
-    def plot_possession(self, match: Match, possession: int, live: pd.DataFrame | None = None):
+    def plot_possession(self, match: Match, possession: int, live: pd.DataFrame | None = None) -> tuple[Axes, Axes]:
+        """ENT and ball xT through one team possession (see `viz.plot_possession`)."""
         from .viz import plot_possession
         return plot_possession(match, self.predict_match(match) if live is None else live, possession)
 
     # ------------------------------------------------------------------ persistence
     def save(self, folder: Path) -> None:
+        """Write the models as LightGBM text files plus meta.json (maps, temperatures, calibrations)."""
         folder = Path(folder); folder.mkdir(parents=True, exist_ok=True)
         save_booster(self.receiver.booster, folder / "receiver.txt")
         save_booster(self.action.booster, folder / "action.txt")
@@ -136,6 +157,7 @@ class NextThreatEngine:
 
     @classmethod
     def load(cls, folder: Path) -> "NextThreatEngine":
+        """Read an engine written by `save`. The danger layer is loaded only if danger.txt exists."""
         folder = Path(folder)
         meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
         carry = CarryModel({t: (load_booster(folder / f"carry_{t}_mean.txt"), load_booster(folder / f"carry_{t}_spread.txt"))

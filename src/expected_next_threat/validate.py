@@ -16,6 +16,7 @@ import json
 import pickle
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import lightgbm as lgb
 import numpy as np
@@ -28,6 +29,9 @@ from .models import CLASSES, ActionModel
 from .training import fit_engine
 from .values import xt_at
 
+if TYPE_CHECKING:
+    from types import SimpleNamespace
+
 NAIVE = ["bx", "by", "aby", "xt_ball", "max_mate_xt", "mean_mate_xt"]
 SC_VALUES = ["sc_epv", "sc_xshot", "sc_xloss"]
 SC_MENU = ["sc_opt_n", "sc_opt_max_xthreat", "sc_opt_sum_xthreat", "sc_opt_ev", "sc_opt_ndanger"]
@@ -37,11 +41,13 @@ SEED = 7
 rng = np.random.default_rng(SEED)
 
 
-def r4(x):
+def r4(x: float | None) -> float | None:
+    """Round to 4 decimals for the JSON report; None and NaN become None."""
     return None if x is None or (isinstance(x, float) and np.isnan(x)) else round(float(x), 4)
 
 
-def ece(p, y, bins=10, w=None):
+def ece(p: np.ndarray, y: np.ndarray, bins: int = 10, w: np.ndarray | None = None) -> float:
+    """Expected calibration error: weighted mean |predicted - observed| over equal-width probability bins."""
     w = np.ones(len(p)) if w is None else w
     b = np.minimum((np.asarray(p) * bins).astype(int), bins - 1)
     n = np.bincount(b, weights=w, minlength=bins); s = np.bincount(b, weights=w * p, minlength=bins)
@@ -49,7 +55,8 @@ def ece(p, y, bins=10, w=None):
     return float(np.abs(s[nz] - o[nz]).sum() / w.sum())
 
 
-def reliability(p, y, bins=10):
+def reliability(p: np.ndarray, y: np.ndarray, bins: int = 10) -> list[dict]:
+    """Reliability curve: mean prediction, observed rate and count per bin (bins with fewer than 30 rows are left out)."""
     b = np.minimum((np.asarray(p) * bins).astype(int), bins - 1)
     out = []
     for k in range(bins):
@@ -59,7 +66,8 @@ def reliability(p, y, bins=10):
     return out
 
 
-def cv_lgb(D, feats, target, folds):
+def cv_lgb(D: pd.DataFrame, feats: list[str], target: str, folds: list[tuple[int, ...]]) -> np.ndarray:
+    """Out-of-match probabilities from a comparison LightGBM model on the given features (possession-weighted)."""
     pr = np.zeros(len(D)); w = 1.0 / D.groupby("tp").tp.transform("size").values
     for fm in folds:
         te = D.match_id.isin(fm).values
@@ -68,7 +76,7 @@ def cv_lgb(D, feats, target, folds):
     return pr
 
 
-def boot_gain(D, pa, pb, target):
+def boot_gain(D: pd.DataFrame, pa: np.ndarray, pb: np.ndarray, target: str) -> dict:
     """AUC(pb) - AUC(pa) with a match bootstrap (possession-weighted)."""
     y = D[target].values; w = 1.0 / D.groupby("tp").tp.transform("size").values
     gain = roc_auc_score(y, pb, sample_weight=w) - roc_auc_score(y, pa, sample_weight=w)
@@ -81,7 +89,8 @@ def boot_gain(D, pa, pb, target):
                 gain=r4(gain), ci95=[r4(np.percentile(ds, 2.5)), r4(np.percentile(ds, 97.5))])
 
 
-def receiver_section(R):
+def receiver_section(R: pd.DataFrame) -> dict:
+    """Receiver top-1 and top-3, log-loss and calibration, on out-of-match receiver rows."""
     R = R[R.p_oof.notna()].copy()
     g = pd.factorize(R.frame_uid)[0]; R["g"] = g
     R["rank"] = R.groupby("g").p_oof.rank(ascending=False, method="first")
@@ -98,7 +107,8 @@ def receiver_section(R):
                 reliability_candidate=reliability(R.p_oof.values, R.y.values))
 
 
-def action_section(fit):
+def action_section(fit: SimpleNamespace) -> dict:
+    """Action log-loss and per-class calibration against a location-only model, before and after shot recalibration."""
     A, oof, folds = fit.A, fit.oof, fit.folds
     y = A.set_index(["match_id", "frame"]).y.reindex(pd.MultiIndex.from_frame(oof[["match_id", "frame"]])).values
     P = oof[["p_keep_c", "p_pass_c", "p_shot_c", "p_other_c"]].values
@@ -119,7 +129,8 @@ def action_section(fit):
     return out
 
 
-def carry_section(fit):
+def carry_section(fit: SimpleNamespace) -> dict:
+    """Carry R² and 1-sd coverage against constant velocity, and how well the carry value predicts realised xT."""
     oof, A = fit.oof, fit.A
     K = oof.merge(A[["match_id", "frame", "dx", "dy_out", "vx1", "vy1_out", "cx", "cy"]], on=["match_id", "frame"])
     K = K[(K.act == "keep") & K.dx.notna() & K.dy_out.notna()]
@@ -128,7 +139,8 @@ def carry_section(fit):
     W = K.match_id.map({m: M.pitch_width for m, M in fit.ms.items()}).values
     sg = np.sign(K.cy.values + 1e-6)
     mid = K.match_id.values
-    def xt_oof(x, y):  # each match is valued with the xT grid fitted without it
+    def xt_oof(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        """xT where each match is valued with the xT grid fitted without it."""
         v = np.empty(len(K))
         for m in np.unique(mid):
             i = mid == m
@@ -145,7 +157,8 @@ def carry_section(fit):
                 constant_velocity_r2_v_realised_xt=r4(r2_score(real, cv)))
 
 
-def skillcorner_features(fit, D):
+def skillcorner_features(fit: SimpleNamespace, D: pd.DataFrame) -> pd.DataFrame:
+    """SkillCorner's possession values and the passing options that had already peaked, joined to each frame of D."""
     parts = []
     for m, g in D.groupby("match_id", sort=False):
         ev = fit.ms[m].events
@@ -172,7 +185,8 @@ def skillcorner_features(fit, D):
     return D
 
 
-def danger_section(fit):
+def danger_section(fit: SimpleNamespace) -> dict:
+    """Danger AUC and calibration, ENT's added AUC over naive tracking, and the head to head with SkillCorner."""
     D = fit.oof[fit.oof.p_danger5.notna()].reset_index(drop=True)
     y = D.danger5.values.astype(float); w = 1.0 / D.groupby("tp").tp.transform("size").values
     out = dict(frames=int(len(D)), possessions=int(D.tp.nunique()), base_rate=r4(np.average(y, weights=w)),
@@ -198,7 +212,8 @@ def danger_section(fit):
     return out
 
 
-def evidence_figure(rep, path):
+def evidence_figure(rep: dict, path: Path) -> None:
+    """README Figure 2: calibration on unseen matches (left) and ENT's added AUC with 95% intervals (right)."""
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.4), gridspec_kw=dict(width_ratios=[1, 1.1]))
     a = ax[0]
@@ -229,7 +244,7 @@ def evidence_figure(rep, path):
 R_COLS = ["match_id", "frame", "frame_uid", "pass_uid", "y", "w", "p_oof"]
 
 
-def get_fit(cache=None):
+def get_fit(cache: str | Path | None = None) -> SimpleNamespace:
     """The out-of-fold fit (about 30 minutes). With `cache`, load it if the file exists, else fit and save it there.
 
     The cache is gzipped and leaves out what rebuilds in a minute (matches, possessions, carrier frames) and the
@@ -240,7 +255,8 @@ def get_fit(cache=None):
     from .data import MATCH_IDS, load_match
     from .possessions import carrier_frames, stitch_possessions
 
-    def attach(f):
+    def attach(f: SimpleNamespace) -> SimpleNamespace:
+        """Rebuild the parts left out of the cache."""
         f.ms = {m: load_match(m) for m in MATCH_IDS}
         f.pp, _ = stitch_possessions(pd.concat([m.events for m in f.ms.values()], ignore_index=True))
         f.carriers = {m: carrier_frames(f.ms[m], f.pp, drop_untracked=False) for m in MATCH_IDS}
@@ -262,7 +278,8 @@ def get_fit(cache=None):
     return fit
 
 
-def main(out_dir="validation", cache=None):
+def main(out_dir: str | Path = "validation", cache: str | Path | None = None) -> dict:
+    """Run every section, write validation.json, evidence.png and oof_frames.parquet to out_dir, and return the report."""
     global rng
     rng = np.random.default_rng(SEED)      # fixed seed per run: the bootstrap intervals do not depend on call order
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)

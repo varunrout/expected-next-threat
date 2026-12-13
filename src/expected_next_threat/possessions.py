@@ -9,7 +9,7 @@ from .data import FPS, Match
 STEP = 2  # carrier frames every 0.2 s
 
 
-def stitch_possessions(events: pd.DataFrame):
+def stitch_possessions(events: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Group player possessions into team possessions.
 
     A new team possession starts when the team changes, or a game interruption sits before this
