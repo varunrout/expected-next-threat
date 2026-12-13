@@ -1,80 +1,109 @@
-# expected-next-threat
+# Expected Next Threat (ENT)
 
-**Where the ball and the danger go next, every 0.2 seconds, on SkillCorner tracking data.**
+**Can we identify where an attack is becoming dangerous before the ball gets there?**
 
-Event data shows where the ball went; xT shows what its current position is worth. Neither shows the danger about to appear: the runner arriving in the box, or the carrier about to drive past the midfield line.
+An open-source football tracking model developed for the **PySport × SkillCorner Analytics Cup 2.0**.
 
-`expected-next-threat` is an open, calibrated next-action engine. It is causal (every output uses only frames up to the current one) and live-ready given a live tracking and possession feed, see [`docs/LIVE.md`](https://github.com/varunrout/expected-next-threat/blob/main/docs/LIVE.md). At every on-ball frame it forecasts what the carrier does in the next second (keep the ball, pass, shoot or lose it), who would receive a pass and where a carry would end. It values each outcome with expected threat (xT) or expected goals (xG). The sum is the **expected next threat (ENT)**. A second output, `p_danger5`, is the probability of a box entry or a shot within the next 5 seconds of the same possession.
+## 1. The football problem
 
-![Figure 1](https://raw.githubusercontent.com/varunrout/expected-next-threat/main/docs/figure1_moment.png)
+A defensive line can look compact while a runner moves into space behind it. A carrier can be in a low-threat position while a passing lane opens towards goal. By the time a line-breaking pass appears in event data, the opportunity to prevent it may have passed.
 
-*Figure 1. Sydney FC's goal against Adelaide United. Circle area: probability of receiving the next pass; colour: xT at the reception point; arrow and cloud: the carrier's expected position in 1 s. Below, ENT (orange) rises while the ball's own xT (grey) stays low. Gaps are passes in flight. In-sample example.*
+Traditional location-based expected threat (xT) values the ball's current position. Event-based analysis describes what subsequently happened. I wanted to investigate whether player movement, passing lanes and defensive pressure could reveal the danger developing *between* those events.
 
-## What it computes
+**Expected Next Threat (ENT)** estimates the value of what the attacking team is likely to do next. It updates every 0.2 seconds, forecasting the carrier's next action and its potential destination. A separate model estimates the probability of a shot or box entry within five seconds of the same team possession. A box entry requires the ball to reach the penalty area before possession ends.
 
+For defensive analysts, ENT highlights moments worth reviewing before the decisive action, not just the outcome.
+
+![An attacking sequence showing receiver probabilities, predicted carry position and the evolution of ENT](docs/figure1_moment.png)
+
+*Figure 1. Sydney FC against Adelaide United. Circle size represents receiver probability; colour represents reception xT. The arrow and cloud show the predicted carry and its uncertainty. ENT rises before the ball reaches a more threatening location. In-sample illustration, not independent validation.*
+
+## 2. Methodology
+
+I use SkillCorner's 20 open A-League 2024/25 matches, combining XY tracking and dynamic events. Tracking features use current and historical positions, movement, defensive proximity and passing-lane geometry.
+
+The engine combines three learned components:
+
+- **Action:** probabilities of retaining possession, passing, shooting or losing the ball within one second, using carrier movement, pressure and receiver information.
+- **Receiver:** a LightGBM model ranks available outfield teammates using their positions, movement, nearby defenders and passing lanes. Scores are normalised across candidates and calibrated.
+- **Carry:** predicts the carrier's one-second displacement and associated uncertainty, integrating xT over the predicted destination distribution.
+
+The outcomes are combined using a fitted 12 × 8 Markov xT grid and a distance-angle xG model:
+
+```text
+ENT = P(keep) × E[xT at carry destination]
+    + P(pass) × Σj P(receiver = j) × xT at predicted reception
+    + P(shot) × xG at current position
+    + P(loss) × 0
 ```
-ENT = P(keep) x E[xT where a 1 s carry ends]
-    + P(pass) x sum over team-mates j of P(receiver = j) x xT(where j will be)
-    + P(shot) x xG(here)
-    + P(lose it) x 0
-```
 
-## How it is built
+The five-second danger model uses ball location, teammate xT, ENT and its recent trend. The approach builds on expected possession value (Fernández, Bornn and Cervone) and next-receiver modelling (xReceiver).
 
-Three learned models and two value maps, all fitted on SkillCorner's 20 open A-League 2024/25 matches.
+## 3. Does it reveal additional danger?
 
-- **Receiver model:** LightGBM over every outfield team-mate (positions, passing lanes, nearest defenders, the runner's last second of movement, the passer's movement towards each candidate), softmaxed within the frame. It is trained on every on-ball frame, not only at the moment of the pass, so it stays calibrated.
-- **Action model:** keep, pass, shoot or lose it in the next second, from the carrier's position, speed, pressure and the receiver layer. P(shot) is recalibrated with an isotonic map.
-- **Carry model:** the carrier's position in 1 s, with its spread; the expected xT is integrated over that spread.
-- **Value maps:** Singh's Markov xT (12 x 8) refitted on SkillCorner possessions, and a distance-angle xG.
-- **Danger layer:** `p_danger5` from ball position, team-mate xT, ENT and its 2 s trend.
+Evaluation uses five match-level folds. Each match is evaluated out of sample, with value maps also fitted without the evaluation matches. Incremental AUC is assessed using possession-weighted scoring and match-bootstrap 95% confidence intervals.
 
-Every probability model is calibrated on matches it did not train on. The structure follows Fernández, Bornn and Cervone's EPV (2021) and the next-receiver idea in xReceiver (Masella et al.). The contribution here is an open, validated version on SkillCorner data.
+![Calibration and incremental predictive value on held-out matches](docs/validation/evidence.png)
 
-## Does it work?
+*Figure 2. Probability calibration and improvements in five-second danger prediction over simpler baselines.*
 
-All numbers below are out of match: the 20 matches are split into five folds, and each match is scored only by models that never saw it. The xT and xG maps are fitted out of fold too. `python -m expected_next_threat.validate` reproduces every number in this section (the last digit can move with library versions). They are associations, not causal effects.
+- **Receiver prediction:** 48.6% top-one accuracy versus 11.0% chance; 81.7% top-three accuracy.
+- **Next action:** log loss of 0.748 versus 0.889 using location alone.
+- **Carry prediction:** forward and sideways R² of 0.91 and 0.90, versus 0.69 and 0.63 for constant velocity.
+- **Five-second danger:** AUC of 0.930 and calibration error of 0.002.
 
-![Figure 2](https://raw.githubusercontent.com/varunrout/expected-next-threat/main/docs/validation/evidence.png)
+The key result is incremental value. ENT adds **0.010 AUC (95% CI: 0.008 to 0.012)** beyond ball position, ball xT and teammate xT. Its recent trend adds a further 0.002 to 0.003.
 
-*Figure 2. Left: predicted v observed frequency on unseen matches. Right: added AUC for predicting a box entry or shot in the next 5 s, with 95% match-bootstrap intervals.*
+On frames more than one second before the player possession ends, ENT adds **0.008 AUC (95% CI: 0.006 to 0.011)** beyond both SkillCorner possession-start values and already-peaked passing options. This is not a like-for-like comparison: ENT updates continuously; possession values are fixed at possession start; passing options are anchored to the pass actually played and explain it afterwards rather than forecasting it.
 
-- **Next receiver:** the right team-mate ranks first 48.6% of the time (chance 11.0%, about 9 candidates) and in the top three 81.7%. Calibration error is 0.004 per team-mate.
-- **Next action:** log-loss 0.748 against 0.889 for the same learner on location only; calibration error 0.0165 or less per class.
-- **Carry:** where the carrier is 1 s later, R² 0.91 forward and 0.90 sideways (constant velocity: 0.69 and 0.63).
-- **Danger in the next 5 s:** AUC 0.930, calibration error 0.002. ENT adds +0.010 AUC [0.008, 0.012] over ball position, ball xT and team-mate xT, and its trend adds a further +0.002 to +0.003.
-- **Against SkillCorner's possession values and passing options** (frames more than 1 s before the pass or shot): SkillCorner's possession EPV, xShot and xLoss are set when each player possession starts and held constant, while ENT updates every 0.2 s, so this is not like for like. ENT beats those three by +0.008 [0.004, 0.013] and the passing options available at that moment by +0.008 [0.005, 0.011], and adds +0.008 beyond both together.
+## 4. Practical implications and limitations
 
-SkillCorner's passing options, as listed, are anchored on the pass actually played. They are built to explain a pass afterwards; this engine forecasts before it. The comparison above uses only options that had already peaked.
+Rising ENT could shortlist sequences for defensive video review, identify contributing receivers or carries, and highlight changes in pressure, marking or compactness before a chance. ENT measures attacking threat from the observed game state, not individual defensive responsibility or the causal effect of a defensive decision.
 
-## Limits
+Removing extrapolated player positions reduces danger AUC to 0.926 and incremental AUC to 0.0073. Tracking noise reduces performance. High danger probabilities and receiver probabilities between 0.4 and 0.8 are slightly overconfident.
 
-- The gains over naive tracking are real but modest, about +0.01 AUC.
-- The danger layer's rare highest probabilities (above about 0.8, around 100 frames) are over-confident.
-- The receiver model is calibrated on average but slightly over-confident between 0.4 and 0.8.
-- The carry horizon is 1 s; longer dribbles are a chain of 1 s steps. The pass part ignores completion probability: it means "if the pass is played and arrives".
-- Twenty matches from one league, with broadcast tracking (about 58% of player-frames detected). No player rankings: 20 matches cannot support them.
-- The pretrained models use all 20 matches, so the demo is in-sample; the evaluation above is not.
+Validation covers one league and 20 matches. Pass valuation assumes arrival; longer dribbles are treated as successive one-second carries. Loss has zero value, excluding opposition counter-threat. Engine features use no future frames, but annotated possession and extrapolated positions may rely on post-match processing. Live use requires a live tracking feed and causal possession segmentation; no live broadcast system has been validated. See [robustness](docs/ROBUSTNESS.md) and [live-readiness](docs/LIVE.md).
 
-## Install and run
+## 5. Reproduce and build on the work
 
-Python 3.10 or later.
+Python 3.10+ and Git are required. In a clean environment:
 
 ```bash
-pip install git+https://github.com/varunrout/expected-next-threat
+git clone https://github.com/varunrout/expected-next-threat.git
+cd expected-next-threat
+python -m venv .venv
+# Activate: source .venv/bin/activate (macOS/Linux)
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
 ```
+
+**Quick check** (approximately 15 seconds with data cached; first download may take longer):
+
+```bash
+pytest -m "not slow"
+```
+
+**Full reproduction** (approximately 15 minutes and 8 GB RAM on the tested setup; allow extra memory and time on other machines):
+
+```bash
+python -m expected_next_threat.validate
+```
+
+This writes the numerical evidence and figure. Data downloads and caches automatically from SkillCorner at pinned commit `4340d27`. Retrain with `python scripts/train.py`.
+
+Run the pretrained engine:
 
 ```python
 from expected_next_threat import NextThreatEngine, load_match
 
 engine = NextThreatEngine.pretrained()
-match = load_match(1996435)            # downloads and caches the open data on first use
-live = engine.predict_match(match)     # one row per 0.2 s on-ball frame
-engine.plot_frame(match, live, clock="75:50")
+match = load_match(1996435)
+frames = engine.predict_match(match)
+engine.plot_frame(match, frames, clock="75:50")
 ```
 
-Worked example: [`notebooks/demo.ipynb`](https://github.com/varunrout/expected-next-threat/blob/main/notebooks/demo.ipynb). `scripts/train.py` retrains the models (about 25 minutes). Data is read from SkillCorner's repository at a pinned commit (`4340d27`).
+The pretrained demo uses all 20 matches; use the validation command for held-out results. See [the example notebook](notebooks/demo.ipynb).
 
-## Credits and licence
+ENT is an installable Python package under the [MIT licence](LICENSE.md). Its modular design supports new leagues, pass-completion modelling, defensive interpretation and integration with other open-source football analytics tools.
 
-Data: [SkillCorner open data](https://github.com/SkillCorner/opendata). Built for the PySport x SkillCorner Analytics Cup 2.0. MIT licence.
+**Data:** [SkillCorner open data](https://github.com/SkillCorner/opendata). **Author:** Varun Rout.
